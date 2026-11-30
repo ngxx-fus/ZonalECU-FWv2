@@ -10,6 +10,7 @@ This document persists repository-level rules, multi-target architecture definit
 
 ## 1. Interaction & Workflow Rules
 - **Rule Confirmation (Meta-Rule)**: After each user request, if any new rule, project convention, or architectural pattern is established or modified, the assistant must ask the user for confirmation before appending/updating it in `GEMINI.md` or `CodingRules.md`.
+- **Mandatory Pre-Task Context & Lessons Review**: Before modifying or implementing any code, the assistant **MUST** read `GEMINI.md`, `CodingRules.md`, and [`NoteWhileFixing.md`](NoteWhileFixing.md) to thoroughly review past troubleshooting cases, architectural decisions, syntax pitfalls, and anti-patterns, ensuring no documented mistakes are repeated.
 - **Structural Change Confirmation (Mandatory)**: Whenever any structural change is proposed — including file/directory reorganization, moving/renaming/merging files, code architecture modifications, or restructuring documentation — the assistant **MUST** explicitly explain the intended structural changes and ask for user confirmation BEFORE making any edits.
 - **Directory README & Context Alignment (Pre-Modification Check)**: Whenever modifying code or configuration in any directory, the assistant **MUST** first read the local `readme.md`, project-level `readme.md`, `GEMINI.md`, and local rules. Verify whether the local directory's Readme aligns with the intended modification.
 - **Brief Pre-Execution Explanation**: The assistant **MUST** provide a brief explanation of what it is about to do and why BEFORE performing any edits or tool executions.
@@ -22,7 +23,7 @@ This document persists repository-level rules, multi-target architecture definit
 
 | Directory | Target Hardware | Purpose | Build System |
 | :--- | :--- | :--- | :--- |
-| [**FW-ESP/**](FW-ESP/readme.md) | ESP32-WROOM-32 (Xtensa Dual-Core 240MHz) | Core Gateway, Ethernet W5500, SOME/IP Protocol, Lifecycle | ESP-IDF v6.1 (`xtensa-esp32-elf-gcc`) |
+| [**FW-ESP/**](FW-ESP/readme.md) | ESP32-S3 (Xtensa Dual-Core LX7 240MHz) | Core Gateway, Ethernet W5500, SOME/IP Protocol, Lifecycle | ESP-IDF v6.1 (`xtensa-esp32s3-elf-gcc`) |
 | [**FW-STM/**](FW-STM/readme.md) | STM32F103C8T6 (ARM Cortex-M3 72MHz) | Real-time Sub-ECU, Sensor Acquisition, Actuator Control, CAN Node | ARM GCC (`arm-none-eabi-gcc`) |
 | [**FW-Common/**](FW-Common/readme.md) | Multi-target | Shared diagrams (`drawio/`), Cross-target docs & Doxygen (`doc/`) | Doxygen / Graphviz |
 
