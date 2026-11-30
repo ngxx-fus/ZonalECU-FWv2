@@ -6,10 +6,13 @@
     ],
     "cSpell.words": [
         "AUTOSAR",
+        "baremetal",
         "bxCAN",
         "CANCC",
         "CMSIS",
         "MISRA",
+        "MOSI",
+        "SCLK",
         "SOMEIP",
         "W5500",
         "ZECU"
