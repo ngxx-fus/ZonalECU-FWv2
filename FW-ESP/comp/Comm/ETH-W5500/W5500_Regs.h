@@ -23,14 +23,18 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_CHIP_VERSION   (0x04U) /*!< Expected W5500 silicon revision read from VERSIONR (0x0039) */
-#define ZE_W5500_SOCKET_COUNT   (8U)    /*!< Total number of hardware sockets on W5500 (Socket 0..7) */
+#define ZE_W5500_CHIP_VERSION    (0x04U) /*!< Expected W5500 silicon revision read from VERSIONR (0x0039) */
+#define ZE_W5500_SOCKET_COUNT    (8U)    /*!< Total number of hardware sockets on W5500 (Socket 0..7) */
+#define ZE_W5500_TOTAL_RX_BUF_KB (16U)   /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_TX_BUF_KB (16U)   /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_RX_BUF_KB (16U)  /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_TX_BUF_KB (16U)  /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
 
-#define ZE_W5500_CTRL_BSB_SHIFT (3U)    /*!< Control phase bit position for Block Select Bits [7:3] */
-#define ZE_W5500_CTRL_BSB_MASK  (0x1FU) /*!< 5-bit mask for Block Select Bits */
-#define ZE_W5500_CTRL_RW_SHIFT  (2U)    /*!< Control phase bit position for Read/Write bit [2] */
-#define ZE_W5500_CTRL_RW_MASK   (0x01U) /*!< 1-bit mask for Read/Write bit */
-#define ZE_W5500_CTRL_OM_MASK   (0x03U) /*!< 2-bit mask for SPI Operation Mode [1:0] */
+#define ZE_W5500_CTRL_BSB_SHIFT  (3U)    /*!< Control phase bit position for Block Select Bits [7:3] */
+#define ZE_W5500_CTRL_BSB_MASK   (0x1FU) /*!< 5-bit mask for Block Select Bits */
+#define ZE_W5500_CTRL_RW_SHIFT   (2U)    /*!< Control phase bit position for Read/Write bit [2] */
+#define ZE_W5500_CTRL_RW_MASK    (0x01U) /*!< 1-bit mask for Read/Write bit */
+#define ZE_W5500_CTRL_OM_MASK    (0x03U) /*!< 2-bit mask for SPI Operation Mode [1:0] */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -215,6 +219,33 @@ typedef enum ze_w5500_phy_bit_e {
     ZE_W5500_PHY_OPMD     = (1U << 6), /*!< Configure PHY with OPMDC bits */
     ZE_W5500_PHY_RST      = (1U << 7), /*!< PHY reset (0: Reset, 1: Normal operation) */
 } ze_w5500_phy_bit_t;
+
+/** @brief W5500 Socket Mode Register (Sn_MR) protocol codes (bits [3:0]) */
+typedef enum ze_w5500_sock_mode_e {
+    ZE_W5500_SN_MR_CLOSE  = 0x00U, /*!< Closed */
+    ZE_W5500_SN_MR_TCP    = 0x01U, /*!< TCP mode */
+    ZE_W5500_SN_MR_UDP    = 0x02U, /*!< UDP mode */
+    ZE_W5500_SN_MR_MACRAW = 0x04U, /*!< MACRAW mode (Socket 0 only) */
+} ze_w5500_sock_mode_t;
+
+/** @brief W5500 Socket Mode Register (Sn_MR) option flags (bits [7:4]) */
+typedef enum ze_w5500_sock_mr_flag_e {
+    ZE_W5500_SN_MR_FLAG_NONE   = 0x00U,     /*!< No optional flags */
+    ZE_W5500_SN_MR_FLAG_UCASTB = (1U << 4), /*!< Unicast blocking in UDP multicast mode */
+    ZE_W5500_SN_MR_FLAG_ND_MC  = (1U << 5), /*!< No Delayed ACK (TCP) or IGMP version (UDP) */
+    ZE_W5500_SN_MR_FLAG_BCASTB = (1U << 6), /*!< Broadcast blocking in MACRAW/UDP mode */
+    ZE_W5500_SN_MR_FLAG_MULTI  = (1U << 7), /*!< Multicast enable in UDP mode / MAC filter in MACRAW */
+} ze_w5500_sock_mr_flag_t;
+
+/** @brief W5500 Socket RX/TX buffer size options in KB (Sn_RXBUF_SIZE / Sn_TXBUF_SIZE) */
+typedef enum ze_w5500_buf_size_e {
+    ZE_W5500_BUF_0KB  = 0U,  /*!< 0 KB buffer */
+    ZE_W5500_BUF_1KB  = 1U,  /*!< 1 KB buffer */
+    ZE_W5500_BUF_2KB  = 2U,  /*!< 2 KB buffer (hardware default) */
+    ZE_W5500_BUF_4KB  = 4U,  /*!< 4 KB buffer */
+    ZE_W5500_BUF_8KB  = 8U,  /*!< 8 KB buffer */
+    ZE_W5500_BUF_16KB = 16U, /*!< 16 KB buffer */
+} ze_w5500_buf_size_t;
 
 /** @brief W5500 Socket Command Register (Sn_CR) command codes */
 typedef enum ze_w5500_sock_cmd_e {

@@ -88,7 +88,7 @@ static ze_srv_t prv_srv_list[ZE_SRV_COUNT_MAX] = {
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_BACKGROUND,
         .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_ENABLED,
+        .stat       = ZE_SRV_DISABLED,
         .name       = "SOME-IP",
     },
 };
