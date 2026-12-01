@@ -31,26 +31,26 @@
 #define ZE_PARAM_CHECK_EN ENABLED
 
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (VALID == ESP_PLATFORM)
-    #define PIN_W5500_SCLK          12U /* G12 */
-    #define PIN_W5500_SCS           10U /* G10 */
-    #define PIN_W5500_INT           14U /* G14 */
-    #define PIN_W5500_MOSI          11U /* G11 */
-    #define PIN_W5500_RST           21U /* G21 */
-    #define PIN_W5500_MISO          13U /* G13 */
+    #define PIN_W5500_SCLK 12U /* G12 */
+    #define PIN_W5500_SCS  10U /* G10 */
+    #define PIN_W5500_INT  14U /* G14 */
+    #define PIN_W5500_MOSI 11U /* G11 */
+    #define PIN_W5500_RST  21U /* G21 */
+    #define PIN_W5500_MISO 13U /* G13 */
 #elif (VALID == CONFIG_IDF_TARGET_ESP32) && (VALID == ESP_PLATFORM)
-    #define PIN_W5500_CLK           14U /* G14 */
-    #define PIN_W5500_SCS           15U /* G15 */
-    #define PIN_W5500_INT           26U /* G26 */
-    #define PIN_W5500_MOSI          13U /* G13 */
-    #define PIN_W5500_RST           27U /* G27 */
-    #define PIN_W5500_MISO          12U /* G12 */
+    #define PIN_W5500_CLK  14U /* G14 */
+    #define PIN_W5500_SCS  15U /* G15 */
+    #define PIN_W5500_INT  26U /* G26 */
+    #define PIN_W5500_MOSI 13U /* G13 */
+    #define PIN_W5500_RST  27U /* G27 */
+    #define PIN_W5500_MISO 12U /* G12 */
 #else
-    #define PIN_W5500_SCLK          (-1) /* NOT DEFINED */
-    #define PIN_W5500_SCS           (-1) /* NOT DEFINED */
-    #define PIN_W5500_INT           (-1) /* NOT DEFINED */
-    #define PIN_W5500_MOSI          (-1) /* NOT DEFINED */
-    #define PIN_W5500_RST           (-1) /* NOT DEFINED */
-    #define PIN_W5500_MISO          (-1) /* NOT DEFINED */
+    #define PIN_W5500_SCLK    (-1) /* NOT DEFINED */
+    #define PIN_W5500_SCS     (-1) /* NOT DEFINED */
+    #define PIN_W5500_INT     (-1) /* NOT DEFINED */
+    #define PIN_W5500_MOSI    (-1) /* NOT DEFINED */
+    #define PIN_W5500_RST     (-1) /* NOT DEFINED */
+    #define PIN_W5500_MISO    (-1) /* NOT DEFINED */
 #endif
 
 /* GUARD/END *********************************************************************************************************************
