@@ -33,5 +33,5 @@ endif()
 idf_component_register(
     SRCS ${component_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log freertos Common ESP-Logger SOME-IP esp_driver_gpio esp_timer ESP-FreeRTOS ESP-Mem
+    REQUIRES esp_system log freertos Common ESP-Logger SOME-IP ETH-W5500 esp_driver_gpio esp_timer ESP-FreeRTOS ESP-Mem
 )

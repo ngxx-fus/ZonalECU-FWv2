@@ -98,6 +98,9 @@ static ze_err_t prv_spi_transfer_chunk(spi_dev_t *p_hw, sint8_t cs_pin, const ui
    spi_ll_set_mosi_bitlen(p_hw, bitlen);
    spi_ll_set_miso_bitlen(p_hw, bitlen);
 
+    /* Enable full-duplex when both TX and RX are active, half-duplex otherwise */
+   spi_ll_set_half_duplex(p_hw, !((NULL != p_tx) && (NULL != p_rx)));
+
     /* Enable MOSI / MISO phases */
    spi_ll_enable_mosi(p_hw, (NULL != p_tx) ? 1 : 0);
    spi_ll_enable_miso(p_hw, (NULL != p_rx) ? 1 : 0);
@@ -112,7 +115,8 @@ static ze_err_t prv_spi_transfer_chunk(spi_dev_t *p_hw, sint8_t cs_pin, const ui
        gpio_ll_set_level(&GPIO, (uint32_t)cs_pin, 0U);
     }
 
-    /* Apply configuration and trigger transfer */
+    /* Clear sticky trans_done flag, apply configuration, and trigger transfer */
+   spi_ll_clear_int_stat(p_hw);
    spi_ll_apply_config(p_hw);
    spi_ll_user_start  (p_hw);
 
@@ -210,6 +214,7 @@ static ze_err_t prv_spi_transfer_dma(spi_dev_t *p_hw, sint8_t cs_pin, const uint
    spi_ll_dma_rx_enable            (p_hw, has_rx);
    spi_ll_dma_set_rx_eof_generation(p_hw, true);
 
+   spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx));
    spi_ll_set_mosi_bitlen(p_hw, bitlen);
    spi_ll_set_miso_bitlen(p_hw, bitlen);
    spi_ll_enable_mosi    (p_hw, has_tx ? 1 : 0);
@@ -220,7 +225,8 @@ static ze_err_t prv_spi_transfer_dma(spi_dev_t *p_hw, sint8_t cs_pin, const uint
        gpio_ll_set_level(&GPIO, (uint32_t)cs_pin, 0U);
     }
 
-    /* Apply configuration and trigger transfer */
+    /* Clear sticky trans_done flag, apply configuration, and trigger transfer */
+   spi_ll_clear_int_stat(p_hw);
    spi_ll_apply_config(p_hw);
    spi_ll_user_start  (p_hw);
 

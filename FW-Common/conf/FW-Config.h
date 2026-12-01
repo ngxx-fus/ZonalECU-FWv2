@@ -30,6 +30,12 @@
 #define ZE_ETH_ENDIAN     BIG_ENDIAN
 #define ZE_PARAM_CHECK_EN ENABLED
 
+#define IP_ADDR(oct0, oct1, oct2, oct3)     0x##oct0##oct1##oct2##oct3
+
+#define ZE_ETH_GW_IP_ADDR       IP_ADDR(0A, 00, 00, 01)
+#define ZE_ETH_HOST_IP_ADDR     IP_ADDR(0A, 00, 00, 27)
+#define ZE_ETH_HOST_PORT        0x19
+
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (VALID == ESP_PLATFORM)
     #define PIN_W5500_SCLK 12U /* G12 */
     #define PIN_W5500_SCS  10U /* G10 */

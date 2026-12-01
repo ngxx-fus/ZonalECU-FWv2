@@ -13,6 +13,7 @@
 #include "Comm/ESP-Logger/SysLog.h"
 #include "Comm/ESP-Mem/Mem.h"
 #include "SOME-IP/SOMP-IP.h"
+#include "W5500/W5500.h"
 
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
@@ -41,13 +42,13 @@ static ze_srv_t prv_srv_list[ZE_SRV_COUNT_MAX] = {
         .name       = "Motor",
     },
     {
-        .p_srv      = NULL,
+        .p_srv      = ZE_Thread_W5500,
         .p_param    = NULL,
         .p_handle   = NULL,
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_HIGH,
         .core_id    = ZE_SRV_CORE_0,
-        .stat       = ZE_SRV_DISABLED,
+        .stat       = ZE_SRV_ENABLED,
         .name       = "Ethernet",
     },
     {
