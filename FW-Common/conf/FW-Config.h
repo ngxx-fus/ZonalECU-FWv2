@@ -43,7 +43,7 @@
 #define ZE_ETH_MAC_ARRAY                MAC_ADDR_ARRAY(ZE_ETH_MAC_ADDR)
 #define ZE_ETH_GW_IP_ADDR               IP_ADDR(0A, 00, 00, 01)
 #define ZE_ETH_SUBNET_MASK              IP_ADDR(FF, FF, FF, 00)
-#define ZE_ETH_HOST_IP_ADDR             IP_ADDR(0A, 00, 00, 27)
+#define ZE_ETH_HOST_IP_ADDR             IP_ADDR(0A, 00, 00, 28)
 #define ZE_ETH_HOST_PORT                0x19
 
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (VALID == ESP_PLATFORM)

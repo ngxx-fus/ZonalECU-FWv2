@@ -938,16 +938,17 @@ static ze_err_t prv_w5500_sock_cmd(inout ze_w5500_instance_t rw_ptr p_ctrl, in z
 }
 
 /** @brief   Open a W5500 hardware socket (TCP/UDP/MACRAW) with configurable RX/TX buffer sizes
- *  @param   p_ctrl     Pointer to initialized W5500 instance control block
- *  @param   p_sock_cfg Pointer to socket configuration (protocol, port, buffer sizes)
+ *  @param   p_ctrl      Pointer to initialized W5500 instance control block
+ *  @param   p_sock_conf Pointer to socket configuration (protocol, port, buffer sizes, optional tcp_mode)
  *  @retval  ZE_SUCCESS           Socket opened and verified in target Sn_SR state
  *  @retval  ZE_ERR_INVALID_ARG   Invalid pointer, socket index >= 8, invalid protocol, or port == 0
  *  @retval  ZE_ERR_INVALID_SIZE  Invalid rx_buf_kb or tx_buf_kb (must be 0, 1, 2, 4, 8, or 16)
+ *  @retval  ZE_ERR_NO_MEM        Requested buffer exceeds remaining 16 KB shared RX/TX pool
  *  @retval  ZE_ERR_INVALID_STATE Socket failed to enter expected Sn_SR state after OPEN
  *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w5500_sock_cfg_t ro_ptr p_sock_cfg) {
+ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_sock_conf_t rw_ptr p_sock_conf) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
-    ze_w5500_sock_info_t *p_sock = NULL;
+    ze_w5500_sock_conf_t *p_sock = NULL;
     uint8_t expected_sr = (uint8_t)ZE_W5500_SN_SR_CLOSED;
     uint8_t actual_sr = 0U;
     uint8_t mr_val = 0U;
@@ -955,41 +956,48 @@ ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w550
     uint8_t new_tx_total = 0U;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_cfg) || (p_sock_cfg->sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         return ZE_ERR_INVALID_ARG;
     }
 
-    if (!prv_w5500_is_valid_buf_size(p_sock_cfg->rx_buf_kb) || !prv_w5500_is_valid_buf_size(p_sock_cfg->tx_buf_kb)) {
+    if (!prv_w5500_is_valid_buf_size(p_sock_conf->rx_buf_kb) || !prv_w5500_is_valid_buf_size(p_sock_conf->tx_buf_kb)) {
         return ZE_ERR_INVALID_SIZE;
     }
 
-    p_sock = &p_ctrl->sockets[p_sock_cfg->sock_num];
+    p_sock = &p_ctrl->sockets[p_sock_conf->sock_num];
     new_rx_total = (uint8_t)(p_ctrl->rx_used_kb - (p_sock->is_open ? (uint8_t)p_sock->rx_buf_kb : 0U) +
-                             (uint8_t)p_sock_cfg->rx_buf_kb);
+                             (uint8_t)p_sock_conf->rx_buf_kb);
     new_tx_total = (uint8_t)(p_ctrl->tx_used_kb - (p_sock->is_open ? (uint8_t)p_sock->tx_buf_kb : 0U) +
-                             (uint8_t)p_sock_cfg->tx_buf_kb);
+                             (uint8_t)p_sock_conf->tx_buf_kb);
 
     if ((new_rx_total > ZE_W5500_TOTAL_RX_BUF_KB) || (new_tx_total > ZE_W5500_TOTAL_TX_BUF_KB)) {
         return ZE_ERR_NO_MEM;
     }
 
-    switch (p_sock_cfg->protocol) {
-        case ZE_W5500_SN_MR_TCP:
-            if (0U == p_sock_cfg->port) {
+    switch (p_sock_conf->protocol) {
+        case ZE_W5500_SN_MR_TCP: {
+            ro ze_w5500_tcp_ext_t ro_ptr p_tcp_ext = (ro ze_w5500_tcp_ext_t ro_ptr)p_sock_conf->p_extend;
+
+            if (0U == p_sock_conf->port) {
+                return ZE_ERR_INVALID_ARG;
+            }
+            if (!IS_NULL(p_tcp_ext) && (ZE_W5500_TCP_MODE_CONNECT == p_tcp_ext->tcp_mode) &&
+                ((0U == p_tcp_ext->remote_ip) || (0U == p_tcp_ext->remote_port))) {
                 return ZE_ERR_INVALID_ARG;
             }
             expected_sr = (uint8_t)ZE_W5500_SN_SR_INIT;
             break;
+        }
 
         case ZE_W5500_SN_MR_UDP:
-            if (0U == p_sock_cfg->port) {
+            if (0U == p_sock_conf->port) {
                 return ZE_ERR_INVALID_ARG;
             }
             expected_sr = (uint8_t)ZE_W5500_SN_SR_UDP;
             break;
 
         case ZE_W5500_SN_MR_MACRAW:
-            if (0U != p_sock_cfg->sock_num) {
+            if (0U != p_sock_conf->sock_num) {
                 return ZE_ERR_INVALID_ARG;
             }
             expected_sr = (uint8_t)ZE_W5500_SN_SR_MACRAW;
@@ -999,7 +1007,7 @@ ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w550
             return ZE_ERR_INVALID_ARG;
     }
 
-    sock_bsb = ZE_W5500_BsbSocketReg(p_sock_cfg->sock_num);
+    sock_bsb = ZE_W5500_BsbSocketReg(p_sock_conf->sock_num);
 
     /* Clear reset-default 2 KB allocations on all 8 sockets before custom partitioning */
     err = prv_w5500_zero_hw_sock_bufs(p_ctrl);
@@ -1025,25 +1033,25 @@ ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w550
     }
 
     /* Configure socket RX/TX buffer sizes before opening */
-    err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_RXBUF_SIZE, (uint8_t)p_sock_cfg->rx_buf_kb);
+    err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_RXBUF_SIZE, (uint8_t)p_sock_conf->rx_buf_kb);
     if (ZE_SUCCESS != err) {
         return err;
     }
 
-    err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_TXBUF_SIZE, (uint8_t)p_sock_cfg->tx_buf_kb);
+    err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_TXBUF_SIZE, (uint8_t)p_sock_conf->tx_buf_kb);
     if (ZE_SUCCESS != err) {
         return err;
     }
 
     /* Configure socket protocol mode and local port */
-    mr_val = (uint8_t)(((uint8_t)p_sock_cfg->protocol & 0x0FU) | (p_sock_cfg->mr_flags & 0xF0U));
+    mr_val = (uint8_t)(((uint8_t)p_sock_conf->protocol & 0x0FU) | (p_sock_conf->mr_flags & 0xF0U));
     err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_MR, mr_val);
     if (ZE_SUCCESS != err) {
         return err;
     }
 
-    if (ZE_W5500_SN_MR_MACRAW != p_sock_cfg->protocol) {
-        err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_PORT0, p_sock_cfg->port);
+    if (ZE_W5500_SN_MR_MACRAW != p_sock_conf->protocol) {
+        err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_PORT0, p_sock_conf->port);
         if (ZE_SUCCESS != err) {
             return err;
         }
@@ -1067,122 +1075,89 @@ ze_err_t ZE_W5500_SocketOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w550
         return ZE_ERR_INVALID_STATE;
     }
 
+    /* Optional TCP Server/Client/MSS/KeepAlive configuration from p_extend */
+    if ((ZE_W5500_SN_MR_TCP == p_sock_conf->protocol) && !IS_NULL(p_sock_conf->p_extend)) {
+        ro ze_w5500_tcp_ext_t ro_ptr p_tcp_ext = (ro ze_w5500_tcp_ext_t ro_ptr)p_sock_conf->p_extend;
+
+        if (0U != p_tcp_ext->mss) {
+            err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_MSSR0, p_tcp_ext->mss);
+            if (ZE_SUCCESS != err) {
+                (void)prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CLOSE);
+                return err;
+            }
+        }
+
+        if (0U != p_tcp_ext->kpalvtr) {
+            err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_KPALVTR, p_tcp_ext->kpalvtr);
+            if (ZE_SUCCESS != err) {
+                (void)prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CLOSE);
+                return err;
+            }
+        }
+
+        if (ZE_W5500_TCP_MODE_LISTEN == p_tcp_ext->tcp_mode) {
+            err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_LISTEN);
+            if (ZE_SUCCESS == err) {
+                err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &actual_sr);
+            }
+            if ((ZE_SUCCESS != err) || ((uint8_t)ZE_W5500_SN_SR_LISTEN != actual_sr)) {
+                (void)prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CLOSE);
+                return (ZE_SUCCESS != err) ? err : ZE_ERR_INVALID_STATE;
+            }
+        } else if (ZE_W5500_TCP_MODE_CONNECT == p_tcp_ext->tcp_mode) {
+            err = ZE_W5500_RegWrite32(p_ctrl, sock_bsb, ZE_W5500_SN_DIPR0, p_tcp_ext->remote_ip);
+            if (ZE_SUCCESS == err) {
+                err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_DPORT0, p_tcp_ext->remote_port);
+            }
+            if (ZE_SUCCESS == err) {
+                err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CONNECT);
+            }
+            if (ZE_SUCCESS == err) {
+                (void)ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &actual_sr);
+            }
+            if (ZE_SUCCESS != err) {
+                (void)prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CLOSE);
+                return err;
+            }
+        }
+    }
+
+    *p_sock = *p_sock_conf;
+    p_sock->mr_flags = (uint8_t)(p_sock_conf->mr_flags & 0xF0U);
     p_sock->is_open = true;
-    p_sock->protocol = p_sock_cfg->protocol;
-    p_sock->port = p_sock_cfg->port;
-    p_sock->mr_flags = (uint8_t)(p_sock_cfg->mr_flags & 0xF0U);
-    p_sock->rx_buf_kb = p_sock_cfg->rx_buf_kb;
-    p_sock->tx_buf_kb = p_sock_cfg->tx_buf_kb;
-    p_ctrl->rx_used_kb += (uint8_t)p_sock_cfg->rx_buf_kb;
-    p_ctrl->tx_used_kb += (uint8_t)p_sock_cfg->tx_buf_kb;
+    p_sock->hw_status = actual_sr;
+    p_sock->rx_pending = 0U;
+    p_sock->tx_free = 0U;
+    p_ctrl->rx_used_kb += (uint8_t)p_sock_conf->rx_buf_kb;
+    p_ctrl->tx_used_kb += (uint8_t)p_sock_conf->tx_buf_kb;
+    *p_sock_conf = *p_sock;
 
-    return ZE_SUCCESS;
-}
-
-/** @brief   Open a W5500 UDP socket with configurable RX/TX buffer sizes
- *  @param   p_ctrl    Pointer to initialized W5500 instance control block
- *  @param   sock_num  Target hardware socket index (0..7)
- *  @param   port      Local UDP port in host byte order (non-zero)
- *  @param   rx_buf_kb Socket RX buffer size in KB (0, 1, 2, 4, 8, 16)
- *  @param   tx_buf_kb Socket TX buffer size in KB (0, 1, 2, 4, 8, 16)
- *  @retval  ZE_SUCCESS           UDP socket opened (Sn_SR == SOCK_UDP)
- *  @retval  ZE_ERR_INVALID_ARG   Invalid instance, sock_num >= 8, or port == 0
- *  @retval  ZE_ERR_INVALID_SIZE  Invalid rx_buf_kb or tx_buf_kb
- *  @retval  ZE_ERR_INVALID_STATE Socket failed to enter SOCK_UDP state
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketUdpOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, in uint16_t port,
-                                in ze_w5500_buf_size_t rx_buf_kb, in ze_w5500_buf_size_t tx_buf_kb) {
-    const ze_w5500_sock_cfg_t cfg = {
-        .sock_num  = sock_num,
-        .protocol  = ZE_W5500_SN_MR_UDP,
-        .port      = port,
-        .mr_flags  = (uint8_t)ZE_W5500_SN_MR_FLAG_NONE,
-        .rx_buf_kb = rx_buf_kb,
-        .tx_buf_kb = tx_buf_kb,
-    };
-
-    return ZE_W5500_SocketOpen(p_ctrl, &cfg);
-}
-
-/** @brief   Open a W5500 TCP socket with configurable RX/TX buffer sizes
- *  @param   p_ctrl    Pointer to initialized W5500 instance control block
- *  @param   sock_num  Target hardware socket index (0..7)
- *  @param   port      Local TCP port in host byte order (non-zero)
- *  @param   rx_buf_kb Socket RX buffer size in KB (0, 1, 2, 4, 8, 16)
- *  @param   tx_buf_kb Socket TX buffer size in KB (0, 1, 2, 4, 8, 16)
- *  @retval  ZE_SUCCESS           TCP socket initialized (Sn_SR == SOCK_INIT)
- *  @retval  ZE_ERR_INVALID_ARG   Invalid instance, sock_num >= 8, or port == 0
- *  @retval  ZE_ERR_INVALID_SIZE  Invalid rx_buf_kb or tx_buf_kb
- *  @retval  ZE_ERR_INVALID_STATE Socket failed to enter SOCK_INIT state
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketTcpOpen(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, in uint16_t port,
-                                in ze_w5500_buf_size_t rx_buf_kb, in ze_w5500_buf_size_t tx_buf_kb) {
-    const ze_w5500_sock_cfg_t cfg = {
-        .sock_num  = sock_num,
-        .protocol  = ZE_W5500_SN_MR_TCP,
-        .port      = port,
-        .mr_flags  = (uint8_t)ZE_W5500_SN_MR_FLAG_NONE,
-        .rx_buf_kb = rx_buf_kb,
-        .tx_buf_kb = tx_buf_kb,
-    };
-
-    return ZE_W5500_SocketOpen(p_ctrl, &cfg);
-}
-
-/** @brief   Transition an open TCP socket (SOCK_INIT) into passive LISTEN mode
- *  @param   p_ctrl   Pointer to initialized W5500 instance control block
- *  @param   sock_num Target hardware socket index (0..7)
- *  @retval  ZE_SUCCESS           TCP socket listening (Sn_SR == SOCK_LISTEN)
- *  @retval  ZE_ERR_INVALID_ARG   Invalid instance or sock_num >= 8
- *  @retval  ZE_ERR_INVALID_STATE Socket failed to enter SOCK_LISTEN state
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketTcpListen(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num) {
-    ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
-    uint8_t status = 0U;
-    ze_err_t err = ZE_SUCCESS;
-
-    if (!prv_w5500_is_open(p_ctrl) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
-        return ZE_ERR_INVALID_ARG;
-    }
-
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
-
-    err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_LISTEN);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &status);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    if ((uint8_t)ZE_W5500_SN_SR_LISTEN != status) {
-        return ZE_ERR_INVALID_STATE;
+    if (0U != p_sock_conf->int_mask) {
+        return ZE_W5500_SocketIntEnable(p_ctrl, p_sock_conf, p_sock_conf->int_mask);
     }
 
     return ZE_SUCCESS;
 }
 
-/** @brief   Close a W5500 hardware socket and clear its pending interrupt flags
- *  @param   p_ctrl   Pointer to initialized W5500 instance control block
- *  @param   sock_num Target hardware socket index (0..7)
+/** @brief   Close a W5500 hardware socket, release its 16 KB buffer allocation, and clear interrupts
+ *  @param   p_ctrl      Pointer to initialized W5500 instance control block
+ *  @param   p_sock_conf Pointer to socket configuration struct (is_open is cleared on success)
  *  @retval  ZE_SUCCESS         Socket closed cleanly (Sn_SR == SOCK_CLOSED)
- *  @retval  ZE_ERR_INVALID_ARG Invalid instance or sock_num >= 8
+ *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, instance not open, or sock_num >= 8
  *  @retval  ZE_ERR_TIMEOUT     Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketClose(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num) {
+ze_err_t ZE_W5500_SocketClose(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_sock_conf_t rw_ptr p_sock_conf) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
-    ze_w5500_sock_info_t *p_sock = NULL;
+    ze_w5500_sock_conf_t *p_sock = NULL;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         return ZE_ERR_INVALID_ARG;
     }
 
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
-    p_sock = &p_ctrl->sockets[sock_num];
+    sock_bsb = ZE_W5500_BsbSocketReg(p_sock_conf->sock_num);
+    p_sock = &p_ctrl->sockets[p_sock_conf->sock_num];
 
-    (void)ZE_W5500_SocketIntDisable(p_ctrl, sock_num);
+    (void)ZE_W5500_SocketIntDisable(p_ctrl, p_sock_conf);
 
     err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_CLOSE);
     if (ZE_SUCCESS != err) {
@@ -1198,80 +1173,112 @@ ze_err_t ZE_W5500_SocketClose(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_
         (void)memset(p_sock, 0, sizeof(*p_sock));
     }
 
+    p_sock_conf->is_open = false;
+    p_sock_conf->hw_status = (uint8_t)ZE_W5500_SN_SR_CLOSED;
+    p_sock_conf->rx_pending = 0U;
+    p_sock_conf->tx_free = 0U;
+
     return ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_IR, 0xFFU);
 }
 
-/** @brief   Query tracked configuration and live hardware status of a socket
- *  @param   p_ctrl   Pointer to initialized W5500 instance control block
- *  @param   sock_num Target hardware socket index (0..7)
- *  @param   p_info   Output struct receiving tracked config and live Sn_SR/Sn_RX_RSR/Sn_TX_FSR
+/** @brief   Query tracked configuration and live hardware status of a single socket
+ *  @param   p_ctrl      Pointer to initialized W5500 instance control block
+ *  @param   p_sock_conf In/out struct (reads p_sock_conf->sock_num, fills tracked config and live Sn_SR/RSR/FSR)
  *  @retval  ZE_SUCCESS         Socket information retrieved
  *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, instance not open, or sock_num >= 8 */
-ze_err_t ZE_W5500_SocketInfoGet(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num,
-                                out ze_w5500_sock_info_t rw_ptr p_info) {
+ze_err_t ZE_W5500_SocketInfoGet(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_sock_conf_t rw_ptr p_sock_conf) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
+    uint8_t sock_num = 0U;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_info) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         return ZE_ERR_INVALID_ARG;
     }
 
-    *p_info = p_ctrl->sockets[sock_num];
+    sock_num = p_sock_conf->sock_num;
+    *p_sock_conf = p_ctrl->sockets[sock_num];
+    p_sock_conf->sock_num = sock_num;
     sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
 
-    err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &p_info->hw_status);
+    err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &p_sock_conf->hw_status);
     if (ZE_SUCCESS == err) {
-        err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RSR0, &p_info->rx_pending);
+        err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RSR0, &p_sock_conf->rx_pending);
     }
     if (ZE_SUCCESS == err) {
-        err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_FSR0, &p_info->tx_free);
+        err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_FSR0, &p_sock_conf->tx_free);
     }
 
     return err;
 }
 
-/** @brief   Query shared 16 KB RX/TX buffer usage and active socket bitmask
- *  @param   p_ctrl  Pointer to initialized W5500 instance control block
- *  @param   p_usage Output struct receiving used/free KB and open socket bitmask
- *  @retval  ZE_SUCCESS         Buffer usage retrieved
+/** @brief   Read live W5500 hardware status snapshot (PHY link, interrupts, open sockets via Sn_SR, 16KB pool)
+ *  @param   p_ctrl   Pointer to initialized W5500 instance control block
+ *  @param   p_status Output standalone status structure
+ *  @retval  ZE_SUCCESS         Status snapshot retrieved
  *  @retval  ZE_ERR_INVALID_ARG Invalid pointer or instance not open */
-ze_err_t ZE_W5500_BufferUsageGet(ro ze_w5500_instance_t ro_ptr p_ctrl, out ze_w5500_buf_usage_t rw_ptr p_usage) {
-    uint8_t open_mask = 0U;
+ze_err_t ZE_W5500_StatusGet(inout ze_w5500_instance_t rw_ptr p_ctrl, out ze_w5500_status_t rw_ptr p_status) {
+    uint8_t phy_cfg = 0U;
+    ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_usage)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_status)) {
         return ZE_ERR_INVALID_ARG;
     }
 
+    (void)memset(p_status, 0, sizeof(*p_status));
+
+    err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_PHYCFGR, &phy_cfg);
+    if (ZE_SUCCESS != err) {
+        return err;
+    }
+
+    p_status->is_link_up = (0U != (phy_cfg & (uint8_t)ZE_W5500_PHY_LNK_UP));
+    p_status->is_full_duplex = (0U != (phy_cfg & (uint8_t)ZE_W5500_PHY_DPX_FULL));
+    p_status->speed_mbps = (0U != (phy_cfg & (uint8_t)ZE_W5500_PHY_SPD_100M)) ? 100U : 10U;
+
+    err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_IR, &p_status->common_ir);
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_SIR, &p_status->sock_ir_mask);
+    }
+    if (ZE_SUCCESS != err) {
+        return err;
+    }
+
     for (uint8_t idx = 0U; idx < ZE_W5500_SOCKET_COUNT; ++idx) {
-        if (p_ctrl->sockets[idx].is_open) {
-            open_mask |= (uint8_t)(1U << idx);
+        err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BsbSocketReg(idx), ZE_W5500_SN_SR, &p_status->sock_sr[idx]);
+        if (ZE_SUCCESS != err) {
+            return err;
+        }
+        if ((uint8_t)ZE_W5500_SN_SR_CLOSED != p_status->sock_sr[idx]) {
+            p_status->open_sock_mask |= (uint8_t)(1U << idx);
         }
     }
 
-    p_usage->open_sock_mask = open_mask;
-    p_usage->rx_used_kb = p_ctrl->rx_used_kb;
-    p_usage->tx_used_kb = p_ctrl->tx_used_kb;
-    p_usage->rx_free_kb = (uint8_t)(ZE_W5500_TOTAL_RX_BUF_KB - p_ctrl->rx_used_kb);
-    p_usage->tx_free_kb = (uint8_t)(ZE_W5500_TOTAL_TX_BUF_KB - p_ctrl->tx_used_kb);
+    p_status->rx_used_kb = p_ctrl->rx_used_kb;
+    p_status->tx_used_kb = p_ctrl->tx_used_kb;
+    p_status->rx_free_kb = (uint8_t)(ZE_W5500_TOTAL_RX_BUF_KB - p_ctrl->rx_used_kb);
+    p_status->tx_free_kb = (uint8_t)(ZE_W5500_TOTAL_TX_BUF_KB - p_ctrl->tx_used_kb);
 
     return ZE_SUCCESS;
 }
 
-/** @brief   Enable hardware interrupts for a specific socket in Sn_IMR and SIMR
+/** @brief   Enable hardware interrupts for a socket in Sn_IMR and SIMR
  *  @param   p_ctrl      Pointer to initialized W5500 instance control block
- *  @param   sock_num    Target hardware socket index (0..7)
+ *  @param   p_sock_conf In/out socket config (uses sock_num; updates p_sock_conf->int_mask = sn_imr_mask)
  *  @param   sn_imr_mask Bitmask of ZE_W5500_SN_IR_* events to enable
  *  @retval  ZE_SUCCESS         Socket interrupt enabled
- *  @retval  ZE_ERR_INVALID_ARG Invalid instance or sock_num >= 8 */
-ze_err_t ZE_W5500_SocketIntEnable(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, in uint8_t sn_imr_mask) {
+ *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, instance not open, or sock_num >= 8 */
+ze_err_t ZE_W5500_SocketIntEnable(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_sock_conf_t rw_ptr p_sock_conf,
+                                  in uint8_t sn_imr_mask) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
     uint8_t simr_val = 0U;
+    uint8_t sock_num = 0U;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         return ZE_ERR_INVALID_ARG;
     }
 
+    sock_num = p_sock_conf->sock_num;
     sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
 
     err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_IMR, sn_imr_mask);
@@ -1288,24 +1295,28 @@ ze_err_t ZE_W5500_SocketIntEnable(inout ze_w5500_instance_t rw_ptr p_ctrl, in ui
     err = ZE_W5500_RegWrite8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_SIMR, simr_val);
     if (ZE_SUCCESS == err) {
         p_ctrl->sockets[sock_num].int_mask = sn_imr_mask;
+        p_sock_conf->int_mask = sn_imr_mask;
     }
 
     return err;
 }
 
-/** @brief   Disable hardware interrupts for a specific socket in SIMR and Sn_IMR
- *  @param   p_ctrl   Pointer to initialized W5500 instance control block
- *  @param   sock_num Target hardware socket index (0..7)
+/** @brief   Disable hardware interrupts for a socket in SIMR and Sn_IMR
+ *  @param   p_ctrl      Pointer to initialized W5500 instance control block
+ *  @param   p_sock_conf In/out socket config (uses sock_num; clears p_sock_conf->int_mask)
  *  @retval  ZE_SUCCESS         Socket interrupt disabled
- *  @retval  ZE_ERR_INVALID_ARG Invalid instance or sock_num >= 8 */
-ze_err_t ZE_W5500_SocketIntDisable(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num) {
+ *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, instance not open, or sock_num >= 8 */
+ze_err_t ZE_W5500_SocketIntDisable(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_sock_conf_t rw_ptr p_sock_conf) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
     uint8_t simr_val = 0U;
+    uint8_t sock_num = 0U;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         return ZE_ERR_INVALID_ARG;
     }
+
+    sock_num = p_sock_conf->sock_num;
 
     err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_SIMR, &simr_val);
     if (ZE_SUCCESS != err) {
@@ -1322,6 +1333,7 @@ ze_err_t ZE_W5500_SocketIntDisable(inout ze_w5500_instance_t rw_ptr p_ctrl, in u
     err = ZE_W5500_RegWrite8(p_ctrl, sock_bsb, ZE_W5500_SN_IMR, 0x00U);
     if (ZE_SUCCESS == err) {
         p_ctrl->sockets[sock_num].int_mask = 0x00U;
+        p_sock_conf->int_mask = 0x00U;
     }
 
     return err;
@@ -1446,32 +1458,15 @@ static ze_err_t prv_w5500_buf_rw(inout ze_w5500_instance_t rw_ptr p_ctrl, in ze_
     return ZE_SUCCESS;
 }
 
-/** @brief   Transmit payload bytes over an established TCP socket
- *  @param   p_ctrl       Pointer to initialized W5500 instance control block
- *  @param   sock_num     Target hardware socket index (0..7)
- *  @param   p_data       Source payload buffer
- *  @param   len_bytes    Requested payload length in bytes (> 0)
- *  @param   p_sent_bytes Output receiving actual number of bytes queued into TX buffer
- *  @retval  ZE_SUCCESS           Payload queued and SEND issued
- *  @retval  ZE_ERR_INVALID_ARG   Invalid pointer, sock_num >= 8, or len_bytes == 0
- *  @retval  ZE_ERR_INVALID_STATE Socket is not in ESTABLISHED or CLOSE_WAIT state
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketTcpSend(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, ro uint8_t ro_ptr p_data,
-                                in uint16_t len_bytes, out uint16_t rw_ptr p_sent_bytes) {
-    ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
+/** @brief   Transmit TCP payload using p_tx->p_socket */
+static ze_err_t prv_w5500_tcp_send(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_transfer_t rw_ptr p_tx) {
+    uint8_t sock_num = p_tx->p_socket->sock_num;
+    ze_w5500_bsb_t sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
     uint8_t status = 0U;
     uint16_t tx_fsr = 0U;
     uint16_t tx_wr = 0U;
     uint16_t send_len = 0U;
     ze_err_t err = ZE_SUCCESS;
-
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_data) || IS_NULL(p_sent_bytes) || (sock_num >= ZE_W5500_SOCKET_COUNT) ||
-        (0U == len_bytes)) {
-        return ZE_ERR_INVALID_ARG;
-    }
-
-    *p_sent_bytes = 0U;
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
 
     err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &status);
     if (ZE_SUCCESS != err) {
@@ -1483,22 +1478,18 @@ ze_err_t ZE_W5500_SocketTcpSend(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint
     }
 
     err = prv_w5500_read_stable_u16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_FSR0, &tx_fsr);
-    if (ZE_SUCCESS != err) {
+    if ((ZE_SUCCESS != err) || (0U == tx_fsr)) {
         return err;
     }
 
-    if (0U == tx_fsr) {
-        return ZE_SUCCESS;
-    }
-
-    send_len = (len_bytes < tx_fsr) ? len_bytes : tx_fsr;
+    send_len = (p_tx->data_size < tx_fsr) ? p_tx->data_size : tx_fsr;
 
     err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_WR0, &tx_wr);
     if (ZE_SUCCESS != err) {
         return err;
     }
 
-    err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketTx(sock_num), tx_wr, (uint8_t *)p_data, send_len, true);
+    err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketTx(sock_num), tx_wr, (uint8_t *)p_tx->p_data, send_len, true);
     if (ZE_SUCCESS != err) {
         return err;
     }
@@ -1510,97 +1501,24 @@ ze_err_t ZE_W5500_SocketTcpSend(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint
 
     err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_SEND);
     if (ZE_SUCCESS == err) {
-        *p_sent_bytes = send_len;
+        p_tx->sent_size = send_len;
     }
 
     return err;
 }
 
-/** @brief   Receive available payload bytes from an established TCP socket (non-blocking)
- *  @param   p_ctrl        Pointer to initialized W5500 instance control block
- *  @param   sock_num      Target hardware socket index (0..7)
- *  @param   p_buf         Destination buffer for received payload
- *  @param   max_len_bytes Maximum number of bytes to read (> 0)
- *  @param   p_recv_bytes  Output receiving actual bytes read (0 if no data pending)
- *  @retval  ZE_SUCCESS         Read completed (check *p_recv_bytes)
- *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, sock_num >= 8, or max_len_bytes == 0
- *  @retval  ZE_ERR_TIMEOUT     Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketTcpRecv(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, out uint8_t rw_ptr p_buf,
-                                in uint16_t max_len_bytes, out uint16_t rw_ptr p_recv_bytes) {
-    ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
-    uint16_t rx_rsr = 0U;
-    uint16_t rx_rd = 0U;
-    uint16_t read_len = 0U;
-    ze_err_t err = ZE_SUCCESS;
-
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_buf) || IS_NULL(p_recv_bytes) || (sock_num >= ZE_W5500_SOCKET_COUNT) ||
-        (0U == max_len_bytes)) {
-        return ZE_ERR_INVALID_ARG;
-    }
-
-    *p_recv_bytes = 0U;
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
-
-    err = prv_w5500_read_stable_u16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RSR0, &rx_rsr);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    if (0U == rx_rsr) {
-        return ZE_SUCCESS;
-    }
-
-    read_len = (rx_rsr < max_len_bytes) ? rx_rsr : max_len_bytes;
-
-    err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, &rx_rd);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), rx_rd, p_buf, read_len, false);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, (uint16_t)(rx_rd + read_len));
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_RECV);
-    if (ZE_SUCCESS == err) {
-        *p_recv_bytes = read_len;
-    }
-
-    return err;
-}
-
-/** @brief   Transmit a UDP datagram to a destination IPv4 address and port
- *  @param   p_ctrl    Pointer to initialized W5500 instance control block
- *  @param   sock_num  Target hardware socket index (0..7)
- *  @param   dst_ip    Destination IPv4 address in host byte order (e.g. 0x0A000001U)
- *  @param   dst_port  Destination UDP port in host byte order (non-zero)
- *  @param   p_data    Source payload buffer
- *  @param   len_bytes Datagram payload length in bytes (> 0)
- *  @retval  ZE_SUCCESS           Datagram queued and SEND issued
- *  @retval  ZE_ERR_INVALID_ARG   Invalid pointer, sock_num >= 8, dst_ip == 0, dst_port == 0, or len_bytes == 0
- *  @retval  ZE_ERR_INVALID_STATE Socket is not in SOCK_UDP state
- *  @retval  ZE_ERR_NO_MEM        Insufficient free space in socket TX buffer
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketUdpSendTo(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, in uint32_t dst_ip,
-                                  in uint16_t dst_port, ro uint8_t ro_ptr p_data, in uint16_t len_bytes) {
-    ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
+/** @brief   Transmit UDP datagram using p_tx->p_socket, dst_ip, and dst_port */
+static ze_err_t prv_w5500_udp_send(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_transfer_t rw_ptr p_tx) {
+    uint8_t sock_num = p_tx->p_socket->sock_num;
+    ze_w5500_bsb_t sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
     uint8_t status = 0U;
     uint16_t tx_fsr = 0U;
     uint16_t tx_wr = 0U;
     ze_err_t err = ZE_SUCCESS;
 
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_data) || (sock_num >= ZE_W5500_SOCKET_COUNT) || (0U == dst_ip) ||
-        (0U == dst_port) || (0U == len_bytes)) {
+    if ((0U == p_tx->dst_ip) || (0U == p_tx->dst_port)) {
         return ZE_ERR_INVALID_ARG;
     }
-
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
 
     err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &status);
     if (ZE_SUCCESS != err) {
@@ -1616,54 +1534,74 @@ ze_err_t ZE_W5500_SocketUdpSendTo(inout ze_w5500_instance_t rw_ptr p_ctrl, in ui
         return err;
     }
 
-    if (tx_fsr < len_bytes) {
+    if (tx_fsr < p_tx->data_size) {
         return ZE_ERR_NO_MEM;
     }
 
-    err = ZE_W5500_RegWrite32(p_ctrl, sock_bsb, ZE_W5500_SN_DIPR0, dst_ip);
+    err = ZE_W5500_RegWrite32(p_ctrl, sock_bsb, ZE_W5500_SN_DIPR0, p_tx->dst_ip);
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_DPORT0, p_tx->dst_port);
+    }
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_WR0, &tx_wr);
+    }
+    if (ZE_SUCCESS == err) {
+        err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketTx(sock_num), tx_wr, (uint8_t *)p_tx->p_data, p_tx->data_size, true);
+    }
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_WR0, (uint16_t)(tx_wr + p_tx->data_size));
+    }
     if (ZE_SUCCESS != err) {
         return err;
     }
 
-    err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_DPORT0, dst_port);
-    if (ZE_SUCCESS != err) {
-        return err;
+    err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_SEND);
+    if (ZE_SUCCESS == err) {
+        p_tx->sent_size = p_tx->data_size;
     }
 
-    err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_WR0, &tx_wr);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketTx(sock_num), tx_wr, (uint8_t *)p_data, len_bytes, true);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_TX_WR0, (uint16_t)(tx_wr + len_bytes));
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    return prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_SEND);
+    return err;
 }
 
-/** @brief   Receive one UDP datagram (including peer IPv4/port) from a UDP socket (non-blocking)
- *  @param   p_ctrl        Pointer to initialized W5500 instance control block
- *  @param   sock_num      Target hardware socket index (0..7)
- *  @param   p_src_ip      Optional output receiving sender IPv4 address in host byte order (may be NULL)
- *  @param   p_src_port    Optional output receiving sender UDP port in host byte order (may be NULL)
- *  @param   p_buf         Destination buffer for datagram payload
- *  @param   max_len_bytes Capacity of p_buf in bytes
- *  @param   p_recv_bytes  Output receiving payload bytes copied (0 if no packet pending)
- *  @retval  ZE_SUCCESS           Packet processed (check *p_recv_bytes)
- *  @retval  ZE_ERR_INVALID_ARG   Invalid p_ctrl, p_buf, p_recv_bytes, or sock_num >= 8
- *  @retval  ZE_ERR_INVALID_STATE Socket is not in SOCK_UDP state
- *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketUdpRecvFrom(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num, out uint32_t rw_ptr p_src_ip,
-                                    out uint16_t rw_ptr p_src_port, out uint8_t rw_ptr p_buf, in uint16_t max_len_bytes,
-                                    out uint16_t rw_ptr p_recv_bytes) {
-    ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
+/** @brief   Receive TCP payload into p_rx */
+static ze_err_t prv_w5500_tcp_recv(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_receive_t rw_ptr p_rx) {
+    uint8_t sock_num = p_rx->p_socket->sock_num;
+    ze_w5500_bsb_t sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
+    uint16_t rx_rsr = 0U;
+    uint16_t rx_rd = 0U;
+    uint16_t read_len = 0U;
+    ze_err_t err = ZE_SUCCESS;
+
+    err = prv_w5500_read_stable_u16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RSR0, &rx_rsr);
+    if ((ZE_SUCCESS != err) || (0U == rx_rsr)) {
+        return err;
+    }
+
+    read_len = (rx_rsr < p_rx->buf_size) ? rx_rsr : p_rx->buf_size;
+
+    err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, &rx_rd);
+    if (ZE_SUCCESS == err) {
+        err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), rx_rd, p_rx->p_data, read_len, false);
+    }
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, (uint16_t)(rx_rd + read_len));
+    }
+    if (ZE_SUCCESS != err) {
+        return err;
+    }
+
+    err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_RECV);
+    if (ZE_SUCCESS == err) {
+        p_rx->recv_size = read_len;
+    }
+
+    return err;
+}
+
+/** @brief   Receive one UDP datagram (including src_ip and src_port) into p_rx */
+static ze_err_t prv_w5500_udp_recv(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_receive_t rw_ptr p_rx) {
+    uint8_t sock_num = p_rx->p_socket->sock_num;
+    ze_w5500_bsb_t sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
     uint8_t udp_hdr[8U] = {0};
     uint8_t status = 0U;
     uint16_t rx_rsr = 0U;
@@ -1671,13 +1609,6 @@ ze_err_t ZE_W5500_SocketUdpRecvFrom(inout ze_w5500_instance_t rw_ptr p_ctrl, in 
     uint16_t pkt_len = 0U;
     uint16_t copy_len = 0U;
     ze_err_t err = ZE_SUCCESS;
-
-    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_buf) || IS_NULL(p_recv_bytes) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
-        return ZE_ERR_INVALID_ARG;
-    }
-
-    *p_recv_bytes = 0U;
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
 
     err = ZE_W5500_RegRead8(p_ctrl, sock_bsb, ZE_W5500_SN_SR, &status);
     if (ZE_SUCCESS != err) {
@@ -1689,45 +1620,31 @@ ze_err_t ZE_W5500_SocketUdpRecvFrom(inout ze_w5500_instance_t rw_ptr p_ctrl, in 
     }
 
     err = prv_w5500_read_stable_u16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RSR0, &rx_rsr);
-    if (ZE_SUCCESS != err) {
+    if ((ZE_SUCCESS != err) || (rx_rsr < 8U)) {
         return err;
-    }
-
-    if (rx_rsr < 8U) {
-        return ZE_SUCCESS;
     }
 
     err = ZE_W5500_RegRead16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, &rx_rd);
+    if (ZE_SUCCESS == err) {
+        err = ZE_W5500_RegReadBuf(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), rx_rd, udp_hdr, 8U);
+    }
     if (ZE_SUCCESS != err) {
         return err;
     }
 
-    /* Read W5500 8-byte UDP packet header: 4B peer IP, 2B peer port, 2B payload length */
-    err = ZE_W5500_RegReadBuf(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), rx_rd, udp_hdr, 8U);
-    if (ZE_SUCCESS != err) {
-        return err;
-    }
-
-    if (!IS_NULL(p_src_ip)) {
-        *p_src_ip = ((uint32_t)udp_hdr[0] << 24U) | ((uint32_t)udp_hdr[1] << 16U) | ((uint32_t)udp_hdr[2] << 8U) |
-                    (uint32_t)udp_hdr[3];
-    }
-
-    if (!IS_NULL(p_src_port)) {
-        *p_src_port = (uint16_t)(((uint16_t)udp_hdr[4] << 8U) | (uint16_t)udp_hdr[5]);
-    }
-
+    p_rx->src_ip = ((uint32_t)udp_hdr[0] << 24U) | ((uint32_t)udp_hdr[1] << 16U) | ((uint32_t)udp_hdr[2] << 8U) |
+                   (uint32_t)udp_hdr[3];
+    p_rx->src_port = (uint16_t)(((uint16_t)udp_hdr[4] << 8U) | (uint16_t)udp_hdr[5]);
     pkt_len = (uint16_t)(((uint16_t)udp_hdr[6] << 8U) | (uint16_t)udp_hdr[7]);
-    copy_len = (pkt_len < max_len_bytes) ? pkt_len : max_len_bytes;
+    copy_len = (pkt_len < p_rx->buf_size) ? pkt_len : p_rx->buf_size;
 
     if (copy_len > 0U) {
-        err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), (uint16_t)(rx_rd + 8U), p_buf, copy_len, false);
+        err = prv_w5500_buf_rw(p_ctrl, ZE_W5500_BsbSocketRx(sock_num), (uint16_t)(rx_rd + 8U), p_rx->p_data, copy_len, false);
         if (ZE_SUCCESS != err) {
             return err;
         }
     }
 
-    /* Advance Sn_RX_RD past header + full packet length so packet boundary stays aligned */
     err = ZE_W5500_RegWrite16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_RD0, (uint16_t)(rx_rd + 8U + pkt_len));
     if (ZE_SUCCESS != err) {
         return err;
@@ -1735,30 +1652,142 @@ ze_err_t ZE_W5500_SocketUdpRecvFrom(inout ze_w5500_instance_t rw_ptr p_ctrl, in 
 
     err = prv_w5500_sock_cmd(p_ctrl, sock_bsb, ZE_W5500_SN_CR_RECV);
     if (ZE_SUCCESS == err) {
-        *p_recv_bytes = copy_len;
+        p_rx->recv_size = copy_len;
     }
 
     return err;
 }
 
+/** @brief   Find an open socket with pending RX data, prioritizing sockets flagged in SIR */
+static ze_err_t prv_w5500_find_rx_socket(inout ze_w5500_instance_t rw_ptr p_ctrl, out uint8_t rw_ptr p_sock_num,
+                                         out bool rw_ptr p_found) {
+    uint8_t sir_mask = 0U;
+    uint16_t rx_rsr = 0U;
+    ze_err_t err = ZE_SUCCESS;
+
+    *p_found = false;
+
+    err = ZE_W5500_RegRead8(p_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_SIR, &sir_mask);
+    if (ZE_SUCCESS != err) {
+        return err;
+    }
+
+    /* Pass 1: check sockets with active SIR interrupt bit first; Pass 2: any open socket */
+    for (uint8_t pass = 0U; pass < 2U; ++pass) {
+        for (uint8_t idx = 0U; idx < ZE_W5500_SOCKET_COUNT; ++idx) {
+            bool has_sir = (0U != (sir_mask & (uint8_t)(1U << idx)));
+
+            if (!p_ctrl->sockets[idx].is_open || ((0U == pass) && !has_sir) || ((1U == pass) && has_sir)) {
+                continue;
+            }
+
+            err = prv_w5500_read_stable_u16(p_ctrl, ZE_W5500_BsbSocketReg(idx), ZE_W5500_SN_RX_RSR0, &rx_rsr);
+            if (ZE_SUCCESS != err) {
+                return err;
+            }
+
+            if (rx_rsr > 0U) {
+                *p_sock_num = idx;
+                *p_found = true;
+                return ZE_SUCCESS;
+            }
+        }
+    }
+
+    return ZE_SUCCESS;
+}
+
+/** @brief   Transmit payload over an open TCP or UDP socket described by p_tx->p_socket
+ *  @param   p_ctrl Pointer to initialized W5500 instance control block
+ *  @param   p_tx   Transfer descriptor (p_socket, dst_ip/dst_port for UDP, p_data, data_size, sent_size)
+ *  @retval  ZE_SUCCESS           Payload queued and SEND issued
+ *  @retval  ZE_ERR_INVALID_ARG   Invalid pointer, invalid socket, or zero data_size
+ *  @retval  ZE_ERR_INVALID_STATE Socket is not in a valid connected/open state
+ *  @retval  ZE_ERR_NO_MEM        Insufficient TX buffer space for UDP datagram
+ *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
+ze_err_t ZE_W5500_SocketSend(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_transfer_t rw_ptr p_tx) {
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_tx) || IS_NULL(p_tx->p_socket) || IS_NULL(p_tx->p_data) ||
+        (0U == p_tx->data_size) || (p_tx->p_socket->sock_num >= ZE_W5500_SOCKET_COUNT)) {
+        return ZE_ERR_INVALID_ARG;
+    }
+
+    p_tx->sent_size = 0U;
+
+    switch (p_tx->p_socket->protocol) {
+        case ZE_W5500_SN_MR_TCP:
+            return prv_w5500_tcp_send(p_ctrl, p_tx);
+
+        case ZE_W5500_SN_MR_UDP:
+            return prv_w5500_udp_send(p_ctrl, p_tx);
+
+        default:
+            return ZE_ERR_INVALID_ARG;
+    }
+}
+
+/** @brief   Receive payload from a TCP or UDP socket (non-blocking)
+ *  @note    If p_rx->p_socket is NULL, scans SIR and open sockets for pending RX data and sets p_rx->p_socket
+ *  @param   p_ctrl Pointer to initialized W5500 instance control block
+ *  @param   p_rx   Receive descriptor (p_socket, p_data, buf_size; outputs src_ip, src_port, recv_size)
+ *  @retval  ZE_SUCCESS           Receive completed (check p_rx->recv_size)
+ *  @retval  ZE_ERR_INVALID_ARG   Invalid pointer, invalid socket, or zero buf_size
+ *  @retval  ZE_ERR_INVALID_STATE Target socket is not in valid UDP/TCP state
+ *  @retval  ZE_ERR_TIMEOUT       Hardware command completion timed out */
+ze_err_t ZE_W5500_SocketReceive(inout ze_w5500_instance_t rw_ptr p_ctrl, inout ze_w5500_receive_t rw_ptr p_rx) {
+    ze_err_t err = ZE_SUCCESS;
+
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_rx) || IS_NULL(p_rx->p_data) || (0U == p_rx->buf_size)) {
+        return ZE_ERR_INVALID_ARG;
+    }
+
+    p_rx->recv_size = 0U;
+    p_rx->src_ip = 0U;
+    p_rx->src_port = 0U;
+
+    if (IS_NULL(p_rx->p_socket)) {
+        uint8_t found_sock = 0U;
+        bool found = false;
+
+        err = prv_w5500_find_rx_socket(p_ctrl, &found_sock, &found);
+        if ((ZE_SUCCESS != err) || !found) {
+            return err;
+        }
+
+        p_rx->p_socket = &p_ctrl->sockets[found_sock];
+    } else if (p_rx->p_socket->sock_num >= ZE_W5500_SOCKET_COUNT) {
+        return ZE_ERR_INVALID_ARG;
+    }
+
+    switch (p_rx->p_socket->protocol) {
+        case ZE_W5500_SN_MR_TCP:
+            return prv_w5500_tcp_recv(p_ctrl, p_rx);
+
+        case ZE_W5500_SN_MR_UDP:
+            return prv_w5500_udp_recv(p_ctrl, p_rx);
+
+        default:
+            return ZE_ERR_INVALID_ARG;
+    }
+}
+
 /** @brief   Flush all unread data in a socket RX buffer by syncing Sn_RX_RD to Sn_RX_WR and issuing RECV
- *  @param   p_ctrl   Pointer to initialized W5500 instance control block
- *  @param   sock_num Target hardware socket index (0..7)
+ *  @param   p_ctrl      Pointer to initialized W5500 instance control block
+ *  @param   p_sock_conf Pointer to socket config (uses p_sock_conf->sock_num)
  *  @retval  ZE_SUCCESS         Socket RX buffer flushed cleanly
- *  @retval  ZE_ERR_INVALID_ARG Invalid instance or sock_num >= 8
+ *  @retval  ZE_ERR_INVALID_ARG Invalid pointer, instance not open, or sock_num >= 8
  *  @retval  ZE_ERR_TIMEOUT     Hardware command completion timed out */
-ze_err_t ZE_W5500_SocketRxClear(inout ze_w5500_instance_t rw_ptr p_ctrl, in uint8_t sock_num) {
+ze_err_t ZE_W5500_SocketRxClear(inout ze_w5500_instance_t rw_ptr p_ctrl, ro ze_w5500_sock_conf_t ro_ptr p_sock_conf) {
     ze_w5500_bsb_t sock_bsb = ZE_W5500_BSB_S0_REG;
     ze_err_t err = ZE_SUCCESS;
     uint16_t rx_wr = 0U;
 
-    /* Validate instance and socket index bounds */
-    if (!prv_w5500_is_open(p_ctrl) || (sock_num >= ZE_W5500_SOCKET_COUNT)) {
+    /* Validate instance and socket config bounds */
+    if (!prv_w5500_is_open(p_ctrl) || IS_NULL(p_sock_conf) || (p_sock_conf->sock_num >= ZE_W5500_SOCKET_COUNT)) {
         /* Reject invalid instance or out-of-range socket index */
         return ZE_ERR_INVALID_ARG;
     }
 
-    sock_bsb = ZE_W5500_BsbSocketReg(sock_num);
+    sock_bsb = ZE_W5500_BsbSocketReg(p_sock_conf->sock_num);
 
     err = prv_w5500_read_stable_u16(p_ctrl, sock_bsb, ZE_W5500_SN_RX_WR0, &rx_wr);
     if (ZE_SUCCESS != err) {
