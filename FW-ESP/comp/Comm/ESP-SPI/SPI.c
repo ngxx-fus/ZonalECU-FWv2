@@ -117,8 +117,8 @@ static ze_err_t prv_spi_transfer_chunk(spi_dev_t *p_hw, sint8_t cs_pin, const ui
 
     /* Clear sticky trans_done flag, apply configuration, and trigger transfer */
    spi_ll_clear_int_stat(p_hw);
-   spi_ll_apply_config(p_hw);
-   spi_ll_user_start  (p_hw);
+   spi_ll_apply_config  (p_hw);
+   spi_ll_user_start    (p_hw);
 
     /* Wait for hardware completion */
     uint32_t max_spins = (0U != timeout_ms) ? (timeout_ms * 10000U) : ZE_SPI_DEFAULT_TIMEOUT_SPINS;
@@ -227,8 +227,8 @@ static ze_err_t prv_spi_transfer_dma(spi_dev_t *p_hw, sint8_t cs_pin, const uint
 
     /* Clear sticky trans_done flag, apply configuration, and trigger transfer */
    spi_ll_clear_int_stat(p_hw);
-   spi_ll_apply_config(p_hw);
-   spi_ll_user_start  (p_hw);
+   spi_ll_apply_config  (p_hw);
+   spi_ll_user_start    (p_hw);
 
     /* Wait for hardware completion */
     uint32_t max_spins = (0U != timeout_ms) ? (timeout_ms * 10000U) : ZE_SPI_DEFAULT_TIMEOUT_SPINS;
