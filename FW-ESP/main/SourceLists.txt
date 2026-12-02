@@ -13,14 +13,14 @@
 0x9dd0 : comp/App/ZE-Services/SOME-IP/SOMP-IP.c
 0xc35d : comp/App/ZE-Services/Service/Service.c
 0x01c6 : comp/App/ZE-Services/Startup.c
-0x572a : comp/App/ZE-Services/W5500/W5500.c
+0x0917 : comp/App/ZE-Services/W5500_b/W5500.c
 0x7e0b : comp/Comm/ESP-Assert/Assert.c
 0x7e3c : comp/Comm/ESP-Flash/Flash.c
 0xcad1 : comp/Comm/ESP-GPIO/GPIO.c
 0x8abb : comp/Comm/ESP-Logger/SysLog.c
 0xc87a : comp/Comm/ESP-Mem/Mem.c
 0xd58f : comp/Comm/ESP-Mutex/ESP-Mutex.c
-0x5886 : comp/Comm/ESP-SPI/SPI.c
-0x47fb : comp/Comm/ETH-W5500/Eth_W5500.c
+0x38c9 : comp/Comm/ESP-SPI_b/SPI.c
+0x3fa4 : comp/Comm/ETH-W5500_b/Eth_W5500.c
 0xf7dd : comp/Common/Error/Error.c
 0x3bcf : comp/Common/Mutex/Mutex.c

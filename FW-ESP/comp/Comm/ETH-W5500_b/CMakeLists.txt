@@ -33,5 +33,5 @@ endif()
 idf_component_register(
     SRCS         ${component_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES     Common ESP-SPI ESP-GPIO ESP-Mem ESP-Logger esp_rom esp_system log
+    REQUIRES     Common ESP-SPI_b ESP-GPIO ESP-Mem ESP-Logger esp_rom esp_system log
 )
