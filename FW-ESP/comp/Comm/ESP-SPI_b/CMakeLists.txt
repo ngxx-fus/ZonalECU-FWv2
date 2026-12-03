@@ -29,9 +29,9 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'ESP-SPI' component with ESP-IDF
 idf_component_register(
-    SRCS ${component_srcs}
+    SRCS         ${component_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    REQUIRES     Common esp_system log esp_rom soc hal esp_hw_support esp_driver_gpio esp_hal_gpspi esp_hal_dma
 )
