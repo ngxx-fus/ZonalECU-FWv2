@@ -10,11 +10,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
 #include "Common/All.h"
+#include "App/ESP-FreeRTOS/All.h"
 #include "Comm/ESP-Logger/SysLog.h"
 #include "App/SOME-IP/SOMEIP.h"
 #include "App/SOME-IP/Core/SOMEIP_Header.h"
@@ -385,7 +384,7 @@ void ZE_Thread_SOMEIP(void *p_pv_parameters /* RENAMED: pvParameters -> p_pv_par
         (void)SOMEIP_EventMainFunction(&s_publisher, now_ms);
 
         loop_cnt++;
-       vTaskDelay(pdMS_TO_TICKS(MAIN_LOOP_MS));
+       ZE_RTOS_TaskSleep(MAIN_LOOP_MS);
     }
 }
 

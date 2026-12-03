@@ -30,7 +30,7 @@ else()
 endif()
 
 # 3. Register the 'ZE-Services' component with ESP-IDF
-set(ze_srv_reqs esp_system log freertos Common ESP-Logger SOME-IP esp_driver_gpio esp_timer ESP-FreeRTOS ESP-Mem)
+set(ze_srv_reqs esp_system log freertos Common ESP-Logger SOME-IP ESP-TWAI esp_driver_gpio esp_timer ESP-FreeRTOS ESP-Mem)
 if(IDF_TARGET STREQUAL "esp32s3")
     list(APPEND ze_srv_reqs ETH-W5500_b)
 else()
