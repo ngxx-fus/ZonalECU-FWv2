@@ -58,6 +58,15 @@ typedef enum ze_err_e {
 
     ZE_ERR_BASE_W5500       = 0x3000,                     /*!< Base error code for W5500 SPI Ethernet */
     ZE_ERR_BASE_CAN         = 0x4000,                     /*!< Base error code for CAN / CAN-FD bus */
+    ZE_ERR_CAN_BUS_OFF      = ZE_ERR_BASE_CAN + 1,        /*!< CAN/TWAI controller entered Bus-Off state */
+    ZE_ERR_CAN_ERR_PASSIVE  = ZE_ERR_BASE_CAN + 2,        /*!< CAN/TWAI controller entered Error-Passive state */
+    ZE_ERR_CAN_ARB_LOST     = ZE_ERR_BASE_CAN + 3,        /*!< CAN/TWAI arbitration lost during transmission */
+    ZE_ERR_CAN_BUS_ERR      = ZE_ERR_BASE_CAN + 4,        /*!< CAN/TWAI bus error (bit/stuff/form/ACK) */
+    ZE_ERR_CAN_RX_OVERRUN   = ZE_ERR_BASE_CAN + 5,        /*!< CAN/TWAI RX FIFO overrun (frames lost) */
+    ZE_ERR_CAN_TX_FAILED    = ZE_ERR_BASE_CAN + 6,        /*!< CAN/TWAI frame transmission failed or aborted */
+    ZE_ERR_CAN_RX_EMPTY     = ZE_ERR_BASE_CAN + 7,        /*!< CAN/TWAI RX FIFO is empty */
+    ZE_ERR_CAN_INVALID_DLC  = ZE_ERR_BASE_CAN + 8,        /*!< CAN/TWAI DLC exceeds 8 bytes */
+    ZE_ERR_CAN_INVALID_ID   = ZE_ERR_BASE_CAN + 9,        /*!< CAN/TWAI identifier exceeds 11-bit/29-bit range */
     ZE_ERR_BASE_STORAGE     = 0x5000,                     /*!< Base error code for Flash / EEPROM / NVS */
     ZE_ERR_BASE_IO          = 0x6000,                     /*!< Base error code for GPIO / ADC / Power switches */
 
