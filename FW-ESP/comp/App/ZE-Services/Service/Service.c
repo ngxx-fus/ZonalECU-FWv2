@@ -12,6 +12,7 @@
 #include <string.h>
 #include "Comm/ESP-Logger/SysLog.h"
 #include "Comm/ESP-Mem/Mem.h"
+#include "CAN-Classic/CAN.h"
 #if (ENABLED == ZE_SRV_SOMEIP_EN)
     #include "SOME-IP/SOMP-IP.h"
 #endif
@@ -52,14 +53,14 @@
 /** @brief Registered application service table */
 static ze_srv_t prv_srv_list[ZE_SRV_COUNT_MAX] = {
     {
-        .p_srv      = NULL,
+        .p_srv      = ZE_Thread_CAN,
         .p_param    = NULL,
         .p_handle   = NULL,
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_HIGH,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Motor",
+        .core_id    = ZE_SRV_CORE_ANY,
+        .stat       = ZE_SRV_ENABLED,
+        .name       = "CAN-Classic",
     },
     {
         .p_srv      = ZE_SRV_ETH_ENTRY,
@@ -70,36 +71,6 @@ static ze_srv_t prv_srv_list[ZE_SRV_COUNT_MAX] = {
         .core_id    = ZE_SRV_CORE_0,
         .stat       = ZE_SRV_ETH_STAT,
         .name       = "Ethernet",
-    },
-    {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_NORMAL,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Ultrasonic",
-    },
-    {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_LOW,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "HeartBeat",
-    },
-    {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_NORMAL,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Location",
     },
     {
         .p_srv      = ZE_SRV_SOMEIP_ENTRY,

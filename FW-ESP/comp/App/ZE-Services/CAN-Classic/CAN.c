@@ -18,16 +18,17 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_CAN_TEST_CTX_PIN   (4)      /*!< CAN TX GPIO pin */
-#define ZE_CAN_TEST_CRX_PIN   (5)      /*!< CAN RX GPIO pin */
-#define ZE_CAN_TEST_STD_ID    (0x123U) /*!< Test CAN 2.0A 11-bit identifier */
-#define ZE_CAN_TEST_HELLO_LEN (6U)     /*!< Payload length of "Hello!" */
-#define ZE_CAN_TEST_PERIOD_MS (1000U)  /*!< Periodic send interval in milliseconds */
+#define ZE_CAN_TEST_CTX_PIN     (27)      /*!< CAN TX GPIO pin */
+#define ZE_CAN_TEST_CRX_PIN     (26)      /*!< CAN RX GPIO pin */
+#define ZE_CAN_TEST_STD_ID      (0x123U) /*!< Test CAN 2.0A 11-bit identifier */
+#define ZE_CAN_TEST_COUNTER_LEN (4U)     /*!< Payload length of 32-bit test counter */
+#define ZE_CAN_TEST_PERIOD_MS   (1000U)  /*!< Periodic send interval in milliseconds */
 
 /* PRIVATE VARIABLES *************************************************************************************************************
  ********************************************************************************************************************************/
 
-static ze_twai_instance_t s_can_ctrl = {0};
+static ze_twai_instance_t s_can_ctrl   = {0};
+static uint32_t           s_tx_counter = 0U;
 
 static const ze_twai_conf_t s_can_conf = {
     .pin             = {.ctx = ZE_CAN_TEST_CTX_PIN,.crx = ZE_CAN_TEST_CRX_PIN,},
@@ -42,31 +43,43 @@ static const ze_twai_conf_t s_can_conf = {
 /* PUBLIC FUNCTIONS **************************************************************************************************************
  ********************************************************************************************************************************/
 
-/** @brief   Send a single test CAN 2.0A frame containing "Hello!" via ESP-TWAI */
+/** @brief   Send a single test CAN 2.0A frame containing a 32-bit counter (0..UINT32_MAX) via ESP-TWAI */
 ze_err_t ZE_CAN_TestHello(void) {
     ze_err_t err = ZE_SUCCESS;
-    const ze_twai_frame_t tx_msg = {
+    ze_twai_info_t info = {0};
+    ze_twai_frame_t tx_msg = {
         .identifier = ZE_CAN_TEST_STD_ID,
         .id_format  = ZE_TWAI_ID_STD,
         .frame_type = ZE_TWAI_FRAME_DATA,
         .tx_mode    = ZE_TWAI_TX_NORMAL,
-        .dlc        = ZE_CAN_TEST_HELLO_LEN,
-        .data.u8 = {'H', 'e', 'l', 'l', 'o', '!'},
+        .dlc        = ZE_CAN_TEST_COUNTER_LEN,
     };
+
+    tx_msg.data.u32[0] = s_tx_counter;
 
     err = ZE_TWAI_Open(&s_can_ctrl, &s_can_conf);
     if ((ZE_SUCCESS != err) && (ZE_ERR_ALREADY_OPENED != err)) {
-       ZE_LOGE("TWAI Open failed: %s (%d)", ZE_ErrToStr(err), err);
+        ZE_LOGE("TWAI Open failed: %s (%d)", ZE_ErrToStr(err), err);
         return err;
     }
 
     err = ZE_TWAI_FrameSend(&s_can_ctrl, &tx_msg);
     if (ZE_SUCCESS != err) {
-       ZE_LOGE("TWAI FrameSend \"Hello!\" failed: %s (%d)", ZE_ErrToStr(err), err);
+        (void)ZE_TWAI_InfoRead(&s_can_ctrl, &info);
+        ZE_LOGE("TWAI FrameSend cnt=%lu failed: %s (%d) [state=%d TEC=%lu REC=%lu]",
+                (unsigned long)s_tx_counter, ZE_ErrToStr(err), err,
+                (int)info.err_state, (unsigned long)info.tx_err_cnt, (unsigned long)info.rx_err_cnt);
+
+        if (ZE_ERR_TIMEOUT == err) {
+            (void)ZE_TWAI_TxAbort(&s_can_ctrl);
+        } else if (ZE_ERR_CAN_BUS_OFF == err) {
+            (void)ZE_TWAI_BusRecover(&s_can_ctrl);
+        }
         return err;
     }
 
-   ZE_LOGI("TWAI sent CAN 2.0A ID=0x%03X data=\"Hello!\"", (unsigned)ZE_CAN_TEST_STD_ID);
+    ZE_LOGI("TWAI sent CAN 2.0A ID=0x%03X cnt=%lu", (unsigned)ZE_CAN_TEST_STD_ID, (unsigned long)s_tx_counter);
+    s_tx_counter++;
     return ZE_SUCCESS;
 }
 
