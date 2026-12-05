@@ -103,7 +103,7 @@ typedef void (*ze_w5500_irq_cb_t)(void *p_ctx);
 typedef struct st_ze_w5500_cfg {
     ze_spi_cfg_t      spi;                             /*!< addr_bits must be ZE_W5500_SPI_ADDR_BITS */
     ze_w5500_irq_cb_t irq_cb;                          /*!< NULL = polling only */
-    void *p_irq_ctx;
+    void rw_ptr       p_irq_ctx;
     uint8_t           mac         [ZE_W5500_MAC_SIZE];
     uint8_t           ipv4        [ZE_W5500_IPV4_SIZE];
     uint8_t           gateway     [ZE_W5500_IPV4_SIZE];
@@ -132,9 +132,9 @@ typedef struct st_ze_w5500_status {
 
 /** @brief  Runtime control block */
 typedef struct st_ze_w5500_ctrl {
-    ze_w5500_cfg_t const *p_cfg; /*!< Must stay valid while opened */
-    ze_spi_ctrl_t spi;
-    uint8_t       state; /*!< ze_w5500_state_t */
+    ze_w5500_cfg_t const rw_ptr p_cfg; /*!< Must stay valid while opened */
+    ze_spi_ctrl_t               spi;
+    uint8_t                     state; /*!< ze_w5500_state_t */
 } ze_w5500_ctrl_t;
 
 /* EXPORTED VARIABLES ************************************************************************************************************
