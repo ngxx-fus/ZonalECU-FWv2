@@ -1,6 +1,6 @@
 # ==============================================================================
-# Component: Common
-# Contains shared definitions: Error codes, Macros, Atomic types, Shared APIs
+# Component: ETH-W5500
+# WIZnet W5500 SPI Ethernet driver (uses ESP-SPI for registers, ESP-GPIO for RSTn / INTn)
 # ==============================================================================
 
 # 1. Collect all C source files in this component
@@ -29,9 +29,9 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'ETH-W5500' component with ESP-IDF
 idf_component_register(
-    SRCS ${component_srcs}
-    INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    SRCS            ${component_srcs}
+    INCLUDE_DIRS    ${component_include_dirs}
+    REQUIRES        Common ESP-SPI ESP-GPIO ESP-Mutex esp_driver_gpio esp_rom freertos
 )

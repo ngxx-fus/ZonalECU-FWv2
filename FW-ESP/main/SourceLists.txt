@@ -20,5 +20,6 @@
 0xc87a : comp/Comm/ESP-Mem/Mem.c
 0xd58f : comp/Comm/ESP-Mutex/ESP-Mutex.c
 0x5886 : comp/Comm/ESP-SPI/SPI.c
+0xa8bc : comp/Comm/ETH-W5500/W5500.c
 0xf7dd : comp/Common/Error/Error.c
 0x3bcf : comp/Common/Mutex/Mutex.c
