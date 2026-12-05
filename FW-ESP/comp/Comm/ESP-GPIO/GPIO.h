@@ -25,6 +25,7 @@
 
 #include "Common/Base/All.h"
 #include "Common/Error/All.h"
+#include "sdkconfig.h"
 #include "soc/gpio_periph.h"
 #include "soc/gpio_reg.h"
 #include "soc/soc.h"
@@ -47,8 +48,13 @@ ZE_HEADER
 
 #define ZE_GPIO_NUM             (0)           /*!< Number of valid GPIOs */
 #define ZE_GPIO_NUM_MAX         (64)          /*!< Number of design GPIOs */
-#define ZE_GPIO_VALID_MASK_LOW  (0xFC3FFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 22..25) */
-#define ZE_GPIO_VALID_MASK_HIGH (0x0001FFFFU) /*!< Valid GPIO mask for pins 32..48 */
+#ifdef CONFIG_IDF_TARGET_ESP32
+    #define ZE_GPIO_VALID_MASK_LOW  (0x0EFFFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 24, 28..31) */
+    #define ZE_GPIO_VALID_MASK_HIGH (0x000000FFU) /*!< Valid GPIO mask for pins 32..39 (34..39 input only) */
+#else
+    #define ZE_GPIO_VALID_MASK_LOW  (0xFC3FFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 22..25) */
+    #define ZE_GPIO_VALID_MASK_HIGH (0x0001FFFFU) /*!< Valid GPIO mask for pins 32..48 */
+#endif
 #define ZE_GPIO_QUICK_GET_ERR   (0xFFFFFFFFU) /*!< Error return value for ZE_GPIO_LevelQuickGet */
 
 #define ZE_GPIO_INIT_DEFAULT    {.valid = {.word_l = ZE_GPIO_VALID_MASK_LOW, .word_h = ZE_GPIO_VALID_MASK_HIGH}, .conf = {0}}

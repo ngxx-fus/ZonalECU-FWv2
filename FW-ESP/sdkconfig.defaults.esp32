@@ -1,0 +1,8 @@
+# Overrides for the plain ESP32 test board (loaded after sdkconfig.defaults when IDF_TARGET=esp32)
+# Build without touching the tracked ESP32-S3 sdkconfig:
+#   idf.py -B build-esp32 -D IDF_TARGET=esp32 -D SDKCONFIG=build-esp32/sdkconfig build
+CONFIG_IDF_TARGET="esp32"
+
+# ESP32-WROOM test board: 4MB SPI flash
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"

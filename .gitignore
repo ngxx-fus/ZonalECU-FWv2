@@ -1,6 +1,7 @@
 # ESP-IDF & CMake Build Outputs
 build/
 **/build/
+**/build-*/
 sdkconfig.old
 sdkconfig.ci
 **/sdkconfig.old

@@ -1,6 +1,6 @@
 # ==============================================================================
-# Component: Common
-# Contains shared definitions: Error codes, Macros, Atomic types, Shared APIs
+# Component: ESP-SPI
+# ESP32-S3 SPI master wrapper: open/close, byte..dword and DMA byte-array transfers
 # ==============================================================================
 
 # 1. Collect all C source files in this component
@@ -29,9 +29,9 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'ESP-SPI' component with ESP-IDF
 idf_component_register(
-    SRCS ${component_srcs}
-    INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    SRCS            ${component_srcs}
+    INCLUDE_DIRS    ${component_include_dirs}
+    REQUIRES        Common ESP-Mutex esp_driver_spi esp_hw_support
 )
