@@ -40,6 +40,7 @@ This document records technical issues diagnosed across the project, root causes
 | **030** | Formatting | `align_all_macros()` 4-space alignment overwritten back to 1-space on pure `#define` blocks | `align_all_alias_blocks()` matched `(has_t and has_d) or len(valid) > 2`, re-aligning pure `#define` blocks. | Restrict `align_all_alias_blocks()` to mixed `typedef`/`#define` blocks (`if has_t and has_d:`). |
 | **031** | Config / Preprocessor | `CONFIG_IDF_TARGET_ESP32*` macros in `FW-Config.h` always fell into `#else` (`0xECFFU`) | `SysConf.h` included `FW-Config.h` before `sdkconfig.h`, leaving `CONFIG_IDF_TARGET_*` undefined (0). | Include `"sdkconfig.h"` via `__has_include("sdkconfig.h")` in `SysConf.h` prior to `FW-Config.h`. |
 | **032** | Flashing / STM32 SWD | `st-flash` failed with `write_buffer_to_sram() == -1` & `openocd` rejected `idcode 0x2ba01477` | High default SWD clock dropped SRAM writes over jumper wires; Blue Pill uses clone MCU (`0x2ba01477` vs `0x1ba01477`). | Use `st-flash --freq=400` (with `BOOT0=1` if SWD is blocked) or pass `-c "set CPUTAPID 0x2ba01477"` to `openocd`. |
+| **033** | CI / ARM GCC | `fatal error: string.h: No such file or directory` in `Job 2: FW-STM Build` | `apt-get install --no-install-recommends gcc-arm-none-eabi` on Ubuntu skips `libnewlib-arm-none-eabi`. | Explicitly install `libnewlib-arm-none-eabi` alongside `gcc-arm-none-eabi` in `.github/workflows/ci.yml`. |
 
 ---
 
@@ -787,6 +788,21 @@ This document records technical issues diagnosed across the project, root causes
   - For OpenOCD, pass `-c "set CPUTAPID 0x2ba01477"` prior to `-f target/stm32f1x.cfg`.
 - **Key Lesson & Prevention Rule**:
   - When flashing STM32 Blue Pill boards over Dupont wires, drop SWD speed (`--freq=400`) and check `CPUTAPID` if using `openocd` on clone MCUs.
+
+---
+
+### [ENTRY-033] Ubuntu CI `gcc-arm-none-eabi` Missing `<string.h>` (`libnewlib-arm-none-eabi`)
+- **Date**: 2026-12-07
+- **Component**: `.github/workflows/ci.yml` (`Job 2: FW-STM Build`)
+- **Symptom**:
+  - `FW-STM` compiled cleanly locally, but failed on GitHub Actions (`ubuntu-latest`) with:
+    `fatal error: string.h: No such file or directory` in `FW-STM/comp/Common/Error/Error.c`.
+- **Root Cause**:
+  - On Ubuntu, `libnewlib-arm-none-eabi` is only a `Recommends` dependency of `gcc-arm-none-eabi`, so `apt-get install -y --no-install-recommends gcc-arm-none-eabi` omits newlib C headers (`<string.h>`) and `--specs=nano.specs` libraries.
+- **Fix Applied**:
+  - Added `libnewlib-arm-none-eabi` explicitly to the `apt-get install` package list in `Job 2` of `.github/workflows/ci.yml`.
+- **Key Lesson & Prevention Rule**:
+  - Always install `libnewlib-arm-none-eabi` explicitly whenever installing `gcc-arm-none-eabi` with `--no-install-recommends` in Debian/Ubuntu CI containers.
 
 
 

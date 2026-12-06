@@ -115,7 +115,7 @@ jobs:
         run: |
           PACKAGES_TO_INSTALL=""
           if ! command -v arm-none-eabi-gcc > /dev/null 2>&1; then
-            PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL gcc-arm-none-eabi"
+            PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL gcc-arm-none-eabi libnewlib-arm-none-eabi"
           fi
           if ! command -v cmake > /dev/null 2>&1; then
             PACKAGES_TO_INSTALL="$PACKAGES_TO_INSTALL cmake"
