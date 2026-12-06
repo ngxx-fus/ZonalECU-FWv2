@@ -23,18 +23,18 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_CHIP_VERSION    (0x04U) /*!< Expected W5500 silicon revision read from VERSIONR (0x0039) */
-#define ZE_W5500_SOCKET_COUNT    (8U)    /*!< Total number of hardware sockets on W5500 (Socket 0..7) */
-#define ZE_W5500_TOTAL_RX_BUF_KB (16U)   /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
-#define ZE_W5500_TOTAL_TX_BUF_KB (16U)   /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
-#define ZE_W5500_TOTAL_RX_BUF_KB (16U)   /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
-#define ZE_W5500_TOTAL_TX_BUF_KB (16U)   /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_CHIP_VERSION       (0x04U) /*!< Expected W5500 silicon revision read from VERSIONR (0x0039) */
+#define ZE_W5500_SOCKET_COUNT       (8U)    /*!< Total number of hardware sockets on W5500 (Socket 0..7) */
+#define ZE_W5500_TOTAL_RX_BUF_KB    (16U)   /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_TX_BUF_KB    (16U)   /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_RX_BUF_KB    (16U)   /*!< Total shared W5500 RX buffer across all 8 sockets (16 KB) */
+#define ZE_W5500_TOTAL_TX_BUF_KB    (16U)   /*!< Total shared W5500 TX buffer across all 8 sockets (16 KB) */
 
-#define ZE_W5500_CTRL_BSB_SHIFT  (3U)    /*!< Control phase bit position for Block Select Bits [7:3] */
-#define ZE_W5500_CTRL_BSB_MASK   (0x1FU) /*!< 5-bit mask for Block Select Bits */
-#define ZE_W5500_CTRL_RW_SHIFT   (2U)    /*!< Control phase bit position for Read/Write bit [2] */
-#define ZE_W5500_CTRL_RW_MASK    (0x01U) /*!< 1-bit mask for Read/Write bit */
-#define ZE_W5500_CTRL_OM_MASK    (0x03U) /*!< 2-bit mask for SPI Operation Mode [1:0] */
+#define ZE_W5500_CTRL_BSB_SHIFT     (3U)    /*!< Control phase bit position for Block Select Bits [7:3] */
+#define ZE_W5500_CTRL_BSB_MASK      (0x1FU) /*!< 5-bit mask for Block Select Bits */
+#define ZE_W5500_CTRL_RW_SHIFT      (2U)    /*!< Control phase bit position for Read/Write bit [2] */
+#define ZE_W5500_CTRL_RW_MASK       (0x01U) /*!< 1-bit mask for Read/Write bit */
+#define ZE_W5500_CTRL_OM_MASK       (0x03U) /*!< 2-bit mask for SPI Operation Mode [1:0] */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

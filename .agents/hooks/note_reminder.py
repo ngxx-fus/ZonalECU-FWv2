@@ -9,10 +9,12 @@ without touching NoteWhileFixing.md. If so, prompts the agent once per turn
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 
 WATCHED_EXTENSIONS = {
@@ -45,7 +47,20 @@ def main() -> int:
         return 0
 
     # Only check on normal turn completion, and never loop if already continued once.
-    if payload.get("terminationReason") != "NO_TOOL_CALL" or payload.get("continuationActive"):
+    if (
+        payload.get("terminationReason") != "NO_TOOL_CALL"
+        or payload.get("continuationActive")
+        or int(payload.get("executionNum") or 0) > 0
+    ):
+        print("{}")
+        return 0
+
+    conv_id = str(payload.get("conversationId") or "default")
+    turn_key = hashlib.sha256(
+        f"{conv_id}:{payload.get('lastUserInput', '')}".encode("utf-8")
+    ).hexdigest()[:16]
+    marker = Path(tempfile.gettempdir()) / f"polytail_stop_{turn_key}"
+    if marker.exists():
         print("{}")
         return 0
 
@@ -78,6 +93,7 @@ def main() -> int:
     note_updated = any(Path(p).name == "NoteWhileFixing.md" for p in changed_paths)
 
     if has_code_changes and not note_updated:
+        marker.touch()
         print(
             json.dumps(
                 {

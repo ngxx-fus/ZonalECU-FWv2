@@ -29,11 +29,11 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_SPI_MAGIC_OPEN            (0x53504931U) /*!< Magic key indicating initialized state ('SPI1') */
-#define ZE_SPI_FIFO_MAX_BYTES        (64U)         /*!< Maximum hardware FIFO capacity in bytes on ESP32-S3 */
-#define ZE_SPI_BASE_CLK_HZ           (80000000)    /*!< Source APB clock frequency (80MHz) */
-#define ZE_SPI_DEFAULT_TIMEOUT_SPINS (1000000U)    /*!< Default loop spins for hardware transfer completion */
-#define ZE_SPI_GDMA_CHANNEL          (0U)          /*!< Dedicated GDMA pair channel for SPI */
+#define ZE_SPI_MAGIC_OPEN               (0x53504931U) /*!< Magic key indicating initialized state ('SPI1') */
+#define ZE_SPI_FIFO_MAX_BYTES           (64U)         /*!< Maximum hardware FIFO capacity in bytes on ESP32-S3 */
+#define ZE_SPI_BASE_CLK_HZ              (80000000)    /*!< Source APB clock frequency (80MHz) */
+#define ZE_SPI_DEFAULT_TIMEOUT_SPINS    (1000000U)    /*!< Default loop spins for hardware transfer completion */
+#define ZE_SPI_GDMA_CHANNEL             (0U)          /*!< Dedicated GDMA pair channel for SPI */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

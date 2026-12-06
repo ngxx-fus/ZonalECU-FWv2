@@ -26,12 +26,12 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_TWAI_CLASSIC_MAX_DLC    (8U)           /*!< Maximum payload length in bytes for Classic CAN 2.0 */
-#define ZE_TWAI_STD_ID_MASK        (0x7FFUL)      /*!< CAN 2.0A: 11-bit standard identifier mask */
-#define ZE_TWAI_EXT_ID_MASK        (0x1FFFFFFFUL) /*!< CAN 2.0B: 29-bit extended identifier mask */
-#define ZE_TWAI_FILTER_ACCEPT_ALL  (0xFFFFFFFFUL) /*!< Acceptance mask value accepting all CAN IDs */
-#define ZE_TWAI_DEFAULT_TIMEOUT_MS (50U)          /*!< Default TX completion timeout in milliseconds */
-#define ZE_TWAI_DEFAULT_LOCK_US    (100000U)      /*!< Default atomic lock timeout in microseconds */
+#define ZE_TWAI_CLASSIC_MAX_DLC       (8U)           /*!< Maximum payload length in bytes for Classic CAN 2.0 */
+#define ZE_TWAI_STD_ID_MASK           (0x7FFUL)      /*!< CAN 2.0A: 11-bit standard identifier mask */
+#define ZE_TWAI_EXT_ID_MASK           (0x1FFFFFFFUL) /*!< CAN 2.0B: 29-bit extended identifier mask */
+#define ZE_TWAI_FILTER_ACCEPT_ALL     (0xFFFFFFFFUL) /*!< Acceptance mask value accepting all CAN IDs */
+#define ZE_TWAI_DEFAULT_TIMEOUT_MS    (50U)          /*!< Default TX completion timeout in milliseconds */
+#define ZE_TWAI_DEFAULT_LOCK_US       (100000U)      /*!< Default atomic lock timeout in microseconds */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

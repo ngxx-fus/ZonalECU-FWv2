@@ -18,6 +18,10 @@
 #include "Common/Base/All.h"
 #include "Common/Error/Error.h"
 
+#if (ENABLED != ZE_SUPPORT_MEM_EN)
+    #error "ESP-Flash requires ZE_SUPPORT_MEM_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 
@@ -27,26 +31,26 @@ ZE_HEADER
  ********************************************************************************************************************************/
 
 #ifndef ZE_FLASH_PAGE_SIZE
-    #define ZE_FLASH_PAGE_SIZE    BYTE(256U)
+    #define ZE_FLASH_PAGE_SIZE       BYTE(256U)
 #endif
 #ifndef ZE_FLASH_SECT_SIZE
-    #define ZE_FLASH_SECT_SIZE    KBYTE(4)
+    #define ZE_FLASH_SECT_SIZE       KBYTE(4)
 #endif
 #ifndef ZE_FLASH_BLCK_SIZE
-    #define ZE_FLASH_BLCK_SIZE    KBYTE(64)
+    #define ZE_FLASH_BLCK_SIZE       KBYTE(64)
 #endif
 #ifndef ZE_FLASH_BLCK_NUM
-    #define ZE_FLASH_BLCK_NUM     (1U)
+    #define ZE_FLASH_BLCK_NUM        (1U)
 #endif
 
 #ifndef ZE_PLACE_IN_FLASH
-    #define ZE_PLACE_IN_FLASH     __attribute__((section(".rodata.ze_flash"), used, aligned(4)))
+    #define ZE_PLACE_IN_FLASH        __attribute__((section(".rodata.ze_flash"), used, aligned(4)))
 #endif
 #ifndef ze_place_in_flash
-    #define ze_place_in_flash     ZE_PLACE_IN_FLASH /*ZE_EXCEPTION(exception-for-type-macro)*/
+    #define ze_place_in_flash        ZE_PLACE_IN_FLASH /*ZE_EXCEPTION(exception-for-type-macro)*/
 #endif
 
-#define ZE_FLASH_BASE_ADDRESS ((uintptr_t)&g_ze_flash_block)
+#define ZE_FLASH_BASE_ADDRESS    ((uintptr_t)&g_ze_flash_block)
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

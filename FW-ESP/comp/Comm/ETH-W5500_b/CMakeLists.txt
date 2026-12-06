@@ -30,7 +30,7 @@ else()
 endif()
 
 # 3. Register the 'ETH-W5500_b' component with ESP-IDF (depends on ESP32-S3 GDMA SPI)
-if(IDF_TARGET STREQUAL "esp32s3")
+if(IDF_TARGET STREQUAL "esp32s3" AND ZE_BUILD_W5500_B)
     idf_component_register(
         SRCS         ${component_srcs}
         INCLUDE_DIRS ${component_include_dirs}

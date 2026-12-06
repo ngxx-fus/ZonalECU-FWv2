@@ -16,6 +16,16 @@
 #include "Common/Base/All.h"
 #include "Common/Error/All.h"
 
+#if (ENABLED != ZE_SUPPORT_TWAI_EN)
+    #error "CAN-Classic requires ZE_SUPPORT_TWAI_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_FREERTOS_EN)
+    #error "CAN-Classic requires ZE_SUPPORT_FREERTOS_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_LOGGER_EN)
+    #error "CAN-Classic requires ZE_SUPPORT_LOGGER_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 

@@ -22,16 +22,16 @@
  ********************************************************************************************************************************/
 
 #ifndef ZE_W5500_DEBUG_LOG_EN
-    #define ZE_W5500_DEBUG_LOG_EN     (0U)                             /*!< Enable verbose read-after-write SPI diagnostic logs */
+    #define ZE_W5500_DEBUG_LOG_EN        (0U)                             /*!< Enable verbose read-after-write SPI diagnostic logs */
 #endif
 
-#define ZE_W5500_MAGIC_OPEN       CHART2UINT32('W', '5', '5', '0') /*!< Magic key marking an initialized W5500 instance */
-#define ZE_W5500_FIXED_BUF_BYTES  (8U)                             /*!< Stack buffer capacity for 1/2/4-byte register ops */
-#define ZE_W5500_SW_RESET_POLLS   (100U)                           /*!< Max 1 ms polls while waiting for MR.RST clear */
-#define ZE_W5500_CMD_POLLS        (1000U)                          /*!< Max 10 us polls while waiting for Sn_CR clear */
-#define ZE_W5500_PTR_STABLE_TRIES (5U)                             /*!< Max retries to read stable Sn_RX_WR pointer */
-#define ZE_W5500_STEP_DELAY_1MS   (1000U)                          /*!< 1 ms delay increment in microseconds */
-#define ZE_W5500_STEP_DELAY_10US  (10U)                            /*!< 10 us delay increment in microseconds */
+#define ZE_W5500_MAGIC_OPEN          CHART2UINT32('W', '5', '5', '0') /*!< Magic key marking an initialized W5500 instance */
+#define ZE_W5500_FIXED_BUF_BYTES     (8U)                             /*!< Stack buffer capacity for 1/2/4-byte register ops */
+#define ZE_W5500_SW_RESET_POLLS      (100U)                           /*!< Max 1 ms polls while waiting for MR.RST clear */
+#define ZE_W5500_CMD_POLLS           (1000U)                          /*!< Max 10 us polls while waiting for Sn_CR clear */
+#define ZE_W5500_PTR_STABLE_TRIES    (5U)                             /*!< Max retries to read stable Sn_RX_WR pointer */
+#define ZE_W5500_STEP_DELAY_1MS      (1000U)                          /*!< 1 ms delay increment in microseconds */
+#define ZE_W5500_STEP_DELAY_10US     (10U)                            /*!< 10 us delay increment in microseconds */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

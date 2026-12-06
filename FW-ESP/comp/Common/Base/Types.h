@@ -24,14 +24,14 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define HWORD2BYTE  (2U)               /*!< Number of bytes in a half-word (16 bits) */
+#define HWORD2BYTE     (2U)               /*!< Number of bytes in a half-word (16 bits) */
 
-#define WORD2BYTE   (4U)               /*!< Number of bytes in a single word (32 bits) */
-#define WORD2HWORD  (2U)               /*!< Number of half-words in a single word */
+#define WORD2BYTE      (4U)               /*!< Number of bytes in a single word (32 bits) */
+#define WORD2HWORD     (2U)               /*!< Number of half-words in a single word */
 
-#define DWORD2WORD  (2U)               /*!< Number of words in a double-word (64 bits) */
-#define DWORD2HWORD (WORD2HWORD << 1U) /*!< Number of half-words in a double-word (4) */
-#define DWORD2BYTE  (WORD2BYTE << 1U)  /*!< Number of bytes in a double-word (8) */
+#define DWORD2WORD     (2U)               /*!< Number of words in a double-word (64 bits) */
+#define DWORD2HWORD    (WORD2HWORD << 1U) /*!< Number of half-words in a double-word (4) */
+#define DWORD2BYTE     (WORD2BYTE << 1U)  /*!< Number of bytes in a double-word (8) */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

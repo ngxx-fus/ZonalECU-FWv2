@@ -18,11 +18,11 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_CAN_TEST_CTX_PIN     (27)     /*!< CAN TX GPIO pin */
-#define ZE_CAN_TEST_CRX_PIN     (26)     /*!< CAN RX GPIO pin */
-#define ZE_CAN_TEST_STD_ID      (0x123U) /*!< Test CAN 2.0A 11-bit identifier */
-#define ZE_CAN_TEST_COUNTER_LEN (4U)     /*!< Payload length of 32-bit test counter */
-#define ZE_CAN_TEST_PERIOD_MS   (1000U)  /*!< Periodic send interval in milliseconds */
+#define ZE_CAN_TEST_CTX_PIN        (27)     /*!< CAN TX GPIO pin */
+#define ZE_CAN_TEST_CRX_PIN        (26)     /*!< CAN RX GPIO pin */
+#define ZE_CAN_TEST_STD_ID         (0x123U) /*!< Test CAN 2.0A 11-bit identifier */
+#define ZE_CAN_TEST_COUNTER_LEN    (4U)     /*!< Payload length of 32-bit test counter */
+#define ZE_CAN_TEST_PERIOD_MS      (1000U)  /*!< Periodic send interval in milliseconds */
 
 /* PRIVATE VARIABLES *************************************************************************************************************
  ********************************************************************************************************************************/

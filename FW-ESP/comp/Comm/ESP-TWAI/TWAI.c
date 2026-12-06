@@ -24,11 +24,11 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_TWAI_MAGIC_OPEN       CHART2UINT32('T', 'W', 'A', 'I') /*!< Magic key marking an open TWAI instance */
-#define ZE_TWAI_CONTROLLER_ID    (0)                              /*!< Primary TWAI controller index */
-#define ZE_TWAI_ERR_WARN_DEFAULT (96U)                            /*!< Default Error Warning Limit (EWL) */
-#define ZE_TWAI_POLL_STEP_US     (10U)                            /*!< Polling step delay in microseconds */
-#define ZE_TWAI_US_PER_MS        (1000U)                          /*!< Microseconds per millisecond */
+#define ZE_TWAI_MAGIC_OPEN          CHART2UINT32('T', 'W', 'A', 'I') /*!< Magic key marking an open TWAI instance */
+#define ZE_TWAI_CONTROLLER_ID       (0)                              /*!< Primary TWAI controller index */
+#define ZE_TWAI_ERR_WARN_DEFAULT    (96U)                            /*!< Default Error Warning Limit (EWL) */
+#define ZE_TWAI_POLL_STEP_US        (10U)                            /*!< Polling step delay in microseconds */
+#define ZE_TWAI_US_PER_MS           (1000U)                          /*!< Microseconds per millisecond */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

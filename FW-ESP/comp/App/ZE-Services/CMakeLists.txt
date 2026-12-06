@@ -31,7 +31,7 @@ endif()
 
 # 3. Register the 'ZE-Services' component with ESP-IDF
 set(ze_srv_reqs esp_system log freertos Common ESP-Logger SOME-IP ESP-TWAI esp_driver_gpio esp_timer ESP-FreeRTOS ESP-Mem)
-if(IDF_TARGET STREQUAL "esp32s3")
+if(IDF_TARGET STREQUAL "esp32s3" AND ZE_BUILD_W5500_B)
     list(APPEND ze_srv_reqs ETH-W5500_b)
 else()
     list(FILTER component_srcs EXCLUDE REGEX "/W5500_b/")

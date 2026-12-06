@@ -20,12 +20,12 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_MAC_ADDR_BYTES    (6U)    /*!< Ethernet MAC address length in bytes */
-#define ZE_W5500_POLL_INTERVAL_MS  (1000U) /*!< PHY link status polling interval in milliseconds */
-#define ZE_W5500_RETRY_DELAY_MS    (2000U) /*!< Retry delay in milliseconds if hardware init fails */
-#define ZE_W5500_PHY_AUTONEG_RST   (0x78U) /*!< PHYCFGR: RST=0 (reset), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
-#define ZE_W5500_PHY_AUTONEG_RUN   (0xF8U) /*!< PHYCFGR: RST=1 (normal), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
-#define ZE_W5500_PHY_RESET_WAIT_MS (20U)   /*!< PHY reset pulse duration in milliseconds */
+#define ZE_W5500_MAC_ADDR_BYTES       (6U)    /*!< Ethernet MAC address length in bytes */
+#define ZE_W5500_POLL_INTERVAL_MS     (1000U) /*!< PHY link status polling interval in milliseconds */
+#define ZE_W5500_RETRY_DELAY_MS       (2000U) /*!< Retry delay in milliseconds if hardware init fails */
+#define ZE_W5500_PHY_AUTONEG_RST      (0x78U) /*!< PHYCFGR: RST=0 (reset), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
+#define ZE_W5500_PHY_AUTONEG_RUN      (0xF8U) /*!< PHYCFGR: RST=1 (normal), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
+#define ZE_W5500_PHY_RESET_WAIT_MS    (20U)   /*!< PHY reset pulse duration in milliseconds */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

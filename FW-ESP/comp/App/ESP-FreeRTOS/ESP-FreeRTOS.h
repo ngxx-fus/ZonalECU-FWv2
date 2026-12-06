@@ -22,6 +22,13 @@
 #include "Common/Error/All.h"
 #include "Comm/ESP-Mem/All.h"
 
+#if (ENABLED != ZE_SUPPORT_MEM_EN)
+    #error "ESP-FreeRTOS requires ZE_SUPPORT_MEM_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_LOGGER_EN)
+    #error "ESP-FreeRTOS requires ZE_SUPPORT_LOGGER_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 
@@ -30,8 +37,8 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_TASK_NAME_MAX_LEN (64U)        /*!< Maximum size of the name/label of the task */
-#define ZE_RTOS_WAIT_FOREVER (UINT32_MAX) /*!< Infinite wait timeout definition in microseconds */
+#define ZE_TASK_NAME_MAX_LEN    (64U)        /*!< Maximum size of the name/label of the task */
+#define ZE_RTOS_WAIT_FOREVER    (UINT32_MAX) /*!< Infinite wait timeout definition in microseconds */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -40,16 +47,16 @@ ZE_HEADER
 typedef TaskFunction_t ze_task_fn_t;
 
 /** @brief  Service task parameter pointer */
-typedef void *         ze_task_param_t;
+typedef void * ze_task_param_t;
 
 /** @brief  Service runtime task handle */
-typedef TaskHandle_t   ze_task_handle_t;
+typedef TaskHandle_t ze_task_handle_t;
 
 /** @brief  The service stack size */
-typedef uint32_t       ze_task_stack_size_t;
+typedef uint32_t ze_task_stack_size_t;
 
 /** @brief  The service identification type */
-typedef uint32_t       ze_task_id_t;
+typedef uint32_t ze_task_id_t;
 
 /** @brief  Standardized Service Name buffer */
 typedef char ze_task_name_t[ZE_TASK_NAME_MAX_LEN];
@@ -96,7 +103,7 @@ typedef SemaphoreHandle_t ze_rtos_mutex_t;
 typedef SemaphoreHandle_t ze_rtos_semaphore_t;
 
 /** @brief  RTOS Queue handle */
-typedef QueueHandle_t     ze_rtos_queue_t;
+typedef QueueHandle_t ze_rtos_queue_t;
 
 /* SHARED FUNCTIONS **************************************************************************************************************
  ********************************************************************************************************************************/
