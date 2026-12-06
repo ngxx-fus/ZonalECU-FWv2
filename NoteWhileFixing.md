@@ -35,6 +35,7 @@ This document records technical issues diagnosed across the project, root causes
 | **025** | Formatting | Enum members with division operator `/` skipped by `format_rules.py` | `member_pattern` regex used `[^,/\n]+?` which terminated at arithmetic division `/`. | Update regex to `(?:=\s*(.+?))?` allowing arithmetic expressions with division operators. |
 | **026** | Formatting | Mixed `typedef` and `#define` alias blocks had staggered columns in `Service.h` | `align_all_typedefs` and `align_all_macros` operated in isolation, collapsing single-line typedefs and calculating independent column widths. | Implemented `align_all_alias_blocks()` in `format_rules.py` to cross-align mixed typedef and define blocks to uniform type, name, and comment columns. |
 | **027** | Macro / Hardware Abstraction | Compilation error `expected identifier before 'const'` in `GPIO.in` | `#define in const` in `Macros.h` collided with ESP-IDF `gpio_dev_t.in` struct member. | Use direct hardware register read macros (`REG_READ(GPIO_IN_REG)`) for peripheral registers rather than identifiers that collide with language parameter macros. |
+| **028** | SPI Driver / Hardware | W5500 `VERSIONR` read `0x00` or only first SPI transfer succeeded | `SPI.c` left `doutdin = 0` (half-duplex) and never cleared sticky `dma_int_raw.trans_done` before starting transfers. | Call `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)`. |
 
 ---
 
@@ -705,6 +706,21 @@ This document records technical issues diagnosed across the project, root causes
   - Replaced direct struct member reads (`GPIO.in` and `GPIO.in1.data`) with direct atomic hardware register reads using `REG_READ(GPIO_IN_REG)` and `REG_READ(GPIO_IN1_REG)`.
 - **Key Lesson & Prevention Rule**:
   - In embedded C projects defining generic lowercase parameter decorators (`in`, `out`), avoid accessing vendor struct fields whose member names match decorator tokens. Use direct hardware register read macros (`REG_READ(...)`) or uppercase `IN` to prevent preprocessor expansion collisions.
+
+---
+
+### [ENTRY-028] ESP-SPI Half-Duplex Default & Uncleared `trans_done` Breaking W5500 Transactions
+- **Date**: 2026-12-01
+- **Component**: `FW-ESP/comp/Comm/ESP-SPI/SPI.c`
+- **Symptom**:
+  - Initial W5500 `VERSIONR` read returned `0x00` (with `ZE_SPI_TxRxD`), and after enabling full-duplex, only the *very first* SPI transaction (`VERSIONR=0x04`) succeeded while all subsequent reads/writes returned `0x00` or echoed stale TX bytes from `data_buf`.
+- **Root Cause**:
+  1. `spi_ll_master_init()` resets `hw->user.val = 0` (`doutdin = 0`, half-duplex), so `ZE_SPI_TxRxD` executed MISO *after* MOSI instead of simultaneously.
+  2. `spi_ll_usr_is_done()` polls `hw->dma_int_raw.trans_done`, which is a sticky hardware flag. `SPI.c` never called `spi_ll_clear_int_stat(p_hw)`, so after the first transaction completed, every subsequent transfer exited the wait loop immediately and de-asserted CS before the bus transfer finished.
+- **Fix Applied**:
+  - Added `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)` in both `prv_spi_transfer_chunk()` and `prv_spi_transfer_dma()`.
+- **Key Lesson & Prevention Rule**:
+  - Always clear sticky LL interrupt status flags (`spi_ll_clear_int_stat`) before polling `spi_ll_usr_is_done`, and explicitly configure `spi_ll_set_half_duplex` per transfer direction.
 
 
 

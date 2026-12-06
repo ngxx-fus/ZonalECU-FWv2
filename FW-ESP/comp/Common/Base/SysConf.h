@@ -24,6 +24,10 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
+/* This macro is used to reconfigure the system configuration.
+ * Indicate that this build is ESP32-S3 */
+#define __ESP32_S3__           VALID
+
 /* Import project config */
 #include "../../../../FW-Common/conf/FW-Config.h"
 
