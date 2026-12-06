@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  # Exclude vendor CMSIS headers and generated artifacts to keep PR reviews fast.
+  path_filters:
+    - "!FW-STM/Drivers/**"
+    - "!FW-STM/main/SourceLists.txt"
+    - "!FW-ESP/main/SourceLists.txt"
+    - "!FW-Common/doc/doxygen_html/**"
+    - "!**/build/**"
+
+  path_instructions:
+    - path: "FW-STM/**"
+      instructions: |
+        - Target is STM32F103C8T6 (64 KB Flash, 20 KB SRAM) bare-metal / ARM GCC.
+        - Enforce zero dynamic memory allocation (no malloc, calloc, free).
+        - Prefer official ST CMSIS register structs/macros from stm32f1xx.h (already included via SysConf.h).
+        - Flag unbounded loops inside ISRs and missing volatile on hardware/ISR shared state.
+        - Keep 4-space indentation, <= 130 columns, and English comments/docs.
+
+    - path: "FW-ESP/**"
+      instructions: |
+        - Target is ESP32 / ESP32-S3 (ESP-IDF v6.1, FreeRTOS).
+        - Check pointer direction/permission macros (IN/OUT, ro_ptr/rw_ptr) and avoid redundant const.
+        - Flag unsafe snprintf accumulation patterns (use bounded lookup tables or clamped lengths).
+        - Verify spinlocks/waits yield properly to RTOS IDLE task to prevent Task Watchdog timeouts.
+
+    - path: "FW-Common/**"
+      instructions: |
+        - Check FW-Config.h preprocessor dependency guards and DO NOT CHANGE markers.
+        - For Python tooling, prefer standard library over external dependencies and ensure resilient error/hotplug handling.
+        - All comments, docstrings, and markdown documentation must be written in English.
+
+  auto_review:
+    enabled: true
+    drafts: false
+
+chat:
+  auto_reply: true
