@@ -39,6 +39,7 @@ This document records technical issues diagnosed across the project, root causes
 | **029** | Tooling / SocketCAN | `candump` exited with `SIOCGIFINDEX: No such device` on unplug & no `python-can` / HW auto-baud | CLI `candump` exits when device disappears or is not yet plugged; `gs_usb` lacks HW auto-baudrate when DOWN. | Use native Python `socket.AF_CAN` with `/sys/class/net` (`ARPHRD_CAN=280`) polling, `IFF_UP` checks, and `listen-only` bitrate probing. |
 | **030** | Formatting | `align_all_macros()` 4-space alignment overwritten back to 1-space on pure `#define` blocks | `align_all_alias_blocks()` matched `(has_t and has_d) or len(valid) > 2`, re-aligning pure `#define` blocks. | Restrict `align_all_alias_blocks()` to mixed `typedef`/`#define` blocks (`if has_t and has_d:`). |
 | **031** | Config / Preprocessor | `CONFIG_IDF_TARGET_ESP32*` macros in `FW-Config.h` always fell into `#else` (`0xECFFU`) | `SysConf.h` included `FW-Config.h` before `sdkconfig.h`, leaving `CONFIG_IDF_TARGET_*` undefined (0). | Include `"sdkconfig.h"` via `__has_include("sdkconfig.h")` in `SysConf.h` prior to `FW-Config.h`. |
+| **032** | Flashing / STM32 SWD | `st-flash` failed with `write_buffer_to_sram() == -1` & `openocd` rejected `idcode 0x2ba01477` | High default SWD clock dropped SRAM writes over jumper wires; Blue Pill uses clone MCU (`0x2ba01477` vs `0x1ba01477`). | Use `st-flash --freq=400` (with `BOOT0=1` if SWD is blocked) or pass `-c "set CPUTAPID 0x2ba01477"` to `openocd`. |
 
 ---
 
@@ -769,6 +770,23 @@ This document records technical issues diagnosed across the project, root causes
   - Added guarded `#if defined(__has_include)` / `#if __has_include("sdkconfig.h")` / `#include "sdkconfig.h"` in `SysConf.h` before `FW-Config.h` (preserving host unit-test builds that lack `sdkconfig.h`).
 - **Key Lesson & Prevention Rule**:
   - Always include `sdkconfig.h` (guarded with `__has_include` for host-test portability) before any shared configuration header that branches on `CONFIG_IDF_TARGET_*`.
+
+---
+
+### [ENTRY-032] STM32F103 Blue Pill SWD Flash Quirks (`write_buffer_to_sram` & Clone `DPIDR 0x2ba01477`)
+- **Date**: 2026-12-07
+- **Component**: `FW-STM` (ST-Link V2 flashing via `st-flash` / `openocd`)
+- **Symptom**:
+  1. `st-flash --reset write` erased page 0 but failed on page 1 (`0x8000400`) with `ERROR flash_loader.c: write_buffer_to_sram() == -1`.
+  2. `openocd -f interface/stlink.cfg -f target/stm32f1x.cfg` aborted with `Warn : UNEXPECTED idcode: 0x2ba01477 / Error: expected 1 of 1: 0x1ba01477`.
+- **Root Cause**:
+  1. Default ST-Link SWD frequency was too fast for jumper-wire signal integrity during SRAM flash-loader writes.
+  2. The target Blue Pill board uses a compatible STM32F103 clone (`CS32F103` / `CKS32F103`) reporting `CPUTAPID = 0x2ba01477` instead of ST's `0x1ba01477`.
+- **Fix Applied**:
+  - Lowered SWD frequency (`st-flash --freq=400 --reset write ...`), which wrote and verified `2/2 pages` cleanly.
+  - For OpenOCD, pass `-c "set CPUTAPID 0x2ba01477"` prior to `-f target/stm32f1x.cfg`.
+- **Key Lesson & Prevention Rule**:
+  - When flashing STM32 Blue Pill boards over Dupont wires, drop SWD speed (`--freq=400`) and check `CPUTAPID` if using `openocd` on clone MCUs.
 
 
 

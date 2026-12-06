@@ -485,14 +485,17 @@ def decode_error_frame(can_id: int, data: bytes) -> str:
     return ", ".join(reasons)
 
 
-def format_rx_frame(iface: str, frame: bytes, colors: Colors) -> tuple[str, bool]:
-    """Format a received 16-byte CAN frame. Returns (formatted_line, is_error_frame)."""
+def format_rx_frame(iface: str, frame: bytes, colors: Colors) -> tuple[str | None, bool]:
+    """Format a received 16-byte CAN frame. Returns (formatted_line_or_None, is_error_frame)."""
     raw_id, dlc, data = struct.unpack(CAN_FRAME_FMT, frame)
     dlc = min(dlc, 8)
     payload = data[:dlc]
     hex_bytes = " ".join(f"{b:02X}" for b in payload)
 
     if raw_id & CAN_ERR_FLAG:
+        # Ignore harmless gs_usb Error-Active status notifications (CAN_ERR_CRTL with all-zero data).
+        if (raw_id & CAN_ERR_MASK) == 0x00000004 and data == b"\x00" * 8:
+            return None, False
         err_desc = decode_error_frame(raw_id, data)
         line = f"[{now_str()}] [{iface}] [ERR] {err_desc} data=[{hex_bytes}]"
         return colors.err(line), True
@@ -796,6 +799,8 @@ def main() -> int:
                 last_rx_time = time.monotonic()
                 signal_warned = False
                 line, is_err = format_rx_frame(iface, frame, colors)
+                if line is None:
+                    continue
                 print(line)
                 if is_err:
                     err_count += 1
