@@ -41,11 +41,7 @@
  *  Disable: For silent/headless builds; automatically disables dependent FreeRTOS, W5500_b, and CAN services. */
 #define ZE_SUPPORT_LOGGER_EN               ENABLED
 
-/** Enable:  When ESP-Mem memory helpers are needed (required by Flash, FreeRTOS, and W5500_b).
- *  Disable: For minimal builds without dynamic/wrapped memory helpers; automatically disables Flash, FreeRTOS, W5500_b. */
-#define ZE_SUPPORT_MEM_EN                  ENABLED
-
-/** Enable:  When ESP-GPIO peripheral control is used (required by ETH-W5500_b for SCS/INT/RST pins).
+/** Enable:  When ESP-GPIO peripheral control is used (required by ETH-W5500_b; ESP32 supports subset of pins via ZE_GPIO_TARGET_MASK_*).
  *  Disable: When no GPIO-controlled peripheral is active; automatically disables ETH-W5500_b. */
 #define ZE_SUPPORT_GPIO_EN                 ENABLED
 
@@ -73,12 +69,20 @@
  * User-configurable (ENABLED/DISABLED) ONLY when all required dependencies and target constraints are met.
  ********************************************************************************************************************************/
 
+/** Enable:  When ESP-Mem (external PSRAM/memory helpers) is needed (ESP32-S3 only; required by Flash, FreeRTOS, W5500_b).
+ *  Disable: On non-S3 targets without external RAM or minimal builds; disables Flash, FreeRTOS, W5500_b. */
+#if (VALID == CONFIG_IDF_TARGET_ESP32S3)
+    #define ZE_SUPPORT_MEM_EN                  ENABLED
+#else
+    #define ZE_SUPPORT_MEM_EN                  DISABLED      /*!< DO NOT CHANGE! */
+#endif
+
 /** Enable:  When 64KB persistent flash storage (ESP-Flash) is needed (requires ZE_SUPPORT_MEM_EN).
  *  Disable: When flash storage is not tested in the current branch. */
 #if (ENABLED == ZE_SUPPORT_MEM_EN)
     #define ZE_SUPPORT_FLASH_EN                ENABLED
 #else
-    #define ZE_SUPPORT_FLASH_EN                DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_FLASH_EN                DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  When ESP-FreeRTOS task/queue wrappers are used (requires ZE_SUPPORT_MEM_EN and ZE_SUPPORT_LOGGER_EN).
@@ -86,7 +90,7 @@
 #if (ENABLED == ZE_SUPPORT_MEM_EN) && (ENABLED == ZE_SUPPORT_LOGGER_EN)
     #define ZE_SUPPORT_FREERTOS_EN             ENABLED
 #else
-    #define ZE_SUPPORT_FREERTOS_EN             DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_FREERTOS_EN             DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To compile ETH-W5500_b driver (requires SPI_B, GPIO, MEM, and LOGGER enabled).
@@ -95,7 +99,7 @@
         (ENABLED == ZE_SUPPORT_LOGGER_EN)
     #define ZE_SUPPORT_W5500_B_EN              ENABLED
 #else
-    #define ZE_SUPPORT_W5500_B_EN              DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_W5500_B_EN              DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the CAN-Classic service task in Service.c (requires TWAI, FreeRTOS, and LOGGER).
@@ -103,7 +107,7 @@
 #if (ENABLED == ZE_SUPPORT_TWAI_EN) && (ENABLED == ZE_SUPPORT_FREERTOS_EN) && (ENABLED == ZE_SUPPORT_LOGGER_EN)
     #define ZE_CAN_CLASSIC_EN                  ENABLED
 #else
-    #define ZE_CAN_CLASSIC_EN                  DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_CAN_CLASSIC_EN                  DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the W5500_b Ethernet service task (requires ESP32-S3, SPI_B, and W5500_B).
@@ -111,7 +115,7 @@
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (ENABLED == ZE_SUPPORT_SPI_B_EN) && (ENABLED == ZE_SUPPORT_W5500_B_EN)
     #define ZE_ETHERNET_B_EN                   ENABLED
 #else
-    #define ZE_ETHERNET_B_EN                   DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_ETHERNET_B_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the SOME/IP service task (requires ZE_ETHERNET_B_EN and ZE_SUPPORT_SOMEIP_EN).
@@ -119,7 +123,7 @@
 #if (ENABLED == ZE_ETHERNET_B_EN) && (ENABLED == ZE_SUPPORT_SOMEIP_EN)
     #define ZE_SOMEIP_SRV_EN                   ENABLED
 #else
-    #define ZE_SOMEIP_SRV_EN                   DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SOMEIP_SRV_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /* MACROS/AUTO RESOLVED & CHECKS *************************************************************************************************
@@ -127,15 +131,19 @@
  ********************************************************************************************************************************/
 
 #if (ENABLED == ZE_ETHERNET_B_EN) && (VALID == CONFIG_IDF_TARGET_ESP32S3)
-    #define ZE_SRV_ETHERNET_EN                 ENABLED  /*!< DO NOT CHANGE! Auto-synced with ZE_ETHERNET_B_EN */
+    #define ZE_SRV_ETHERNET_EN                 ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_ETHERNET_B_EN */
 #else
-    #define ZE_SRV_ETHERNET_EN                 DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SRV_ETHERNET_EN                 DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 #if (ENABLED == ZE_SOMEIP_SRV_EN)
-    #define ZE_SRV_SOMEIP_EN                   ENABLED  /*!< DO NOT CHANGE! Auto-synced with ZE_SOMEIP_SRV_EN */
+    #define ZE_SRV_SOMEIP_EN                   ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_SOMEIP_SRV_EN */
 #else
-    #define ZE_SRV_SOMEIP_EN                   DISABLED /*!< DO NOT CHANGE! */
+    #define ZE_SRV_SOMEIP_EN                   DISABLED      /*!< DO NOT CHANGE! */
+#endif
+
+#if (ENABLED == ZE_SUPPORT_MEM_EN) && (VALID != CONFIG_IDF_TARGET_ESP32S3)
+    #error "Invalid FW-Config.h: ZE_SUPPORT_MEM_EN requires ESP32-S3 (external RAM)"
 #endif
 
 #if (ENABLED == ZE_SUPPORT_W5500_B_EN) && (ENABLED != ZE_SUPPORT_SPI_B_EN)
@@ -170,27 +178,41 @@
 #define ZE_ETH_HOST_PORT                   0x19
 
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (VALID == ESP_PLATFORM)
-    #define PIN_W5500_SCLK                     12U      /* G12 */
-    #define PIN_W5500_SCS                      10U      /* G10 */
-    #define PIN_W5500_INT                      14U      /* G14 */
-    #define PIN_W5500_MOSI                     11U      /* G11 */
-    #define PIN_W5500_RST                      21U      /* G21 */
-    #define PIN_W5500_MISO                     13U      /* G13 */
+    #define ZE_GPIO_TARGET_PIN_MAX             (48U)         /*!< ESP32-S3 highest GPIO index */
+    #define ZE_GPIO_TARGET_MASK_LOW            (0xFC3FFFFFU) /*!< ESP32-S3 valid GPIO0..31 (excludes 22..25) */
+    #define ZE_GPIO_TARGET_MASK_HIGH           (0x0001FFFFU) /*!< ESP32-S3 valid GPIO32..48 */
+    #define PIN_W5500_SCLK                     12U           /* G12 */
+    #define PIN_W5500_SCS                      10U           /* G10 */
+    #define PIN_W5500_INT                      14U           /* G14 */
+    #define PIN_W5500_MOSI                     11U           /* G11 */
+    #define PIN_W5500_RST                      21U           /* G21 */
+    #define PIN_W5500_MISO                     13U           /* G13 */
 #elif (VALID == CONFIG_IDF_TARGET_ESP32) && (VALID == ESP_PLATFORM)
-    #define PIN_W5500_SCLK                     14U      /* G14 */
-    #define PIN_W5500_SCS                      15U      /* G15 */
-    #define PIN_W5500_INT                      26U      /* G26 */
-    #define PIN_W5500_MOSI                     13U      /* G13 */
-    #define PIN_W5500_RST                      27U      /* G27 */
-    #define PIN_W5500_MISO                     12U      /* G12 */
+    #define ZE_GPIO_TARGET_PIN_MAX             (39U)         /*!< ESP32 highest GPIO index */
+    #define ZE_GPIO_TARGET_MASK_LOW            (0x0EEFF03FU) /*!< ESP32 valid GPIO0..31 (excludes 6..11 flash, 20, 24, 28..31) */
+    #define ZE_GPIO_TARGET_MASK_HIGH           (0x000000FFU) /*!< ESP32 valid GPIO32..39 (34..39 input-only) */
+    #define PIN_W5500_SCLK                     14U           /* G14 */
+    #define PIN_W5500_SCS                      15U           /* G15 */
+    #define PIN_W5500_INT                      26U           /* G26 */
+    #define PIN_W5500_MOSI                     13U           /* G13 */
+    #define PIN_W5500_RST                      27U           /* G27 */
+    #define PIN_W5500_MISO                     12U           /* G12 */
 #else
-    #define PIN_W5500_SCLK                     (-1)     /* NOT DEFINED */
-    #define PIN_W5500_SCS                      (-1)     /* NOT DEFINED */
-    #define PIN_W5500_INT                      (-1)     /* NOT DEFINED */
-    #define PIN_W5500_MOSI                     (-1)     /* NOT DEFINED */
-    #define PIN_W5500_RST                      (-1)     /* NOT DEFINED */
-    #define PIN_W5500_MISO                     (-1)     /* NOT DEFINED */
+    #define ZE_GPIO_TARGET_PIN_MAX             (0U)          /*!< Non-ESP target */
+    #define ZE_GPIO_TARGET_MASK_LOW            (0x00000000U)
+    #define ZE_GPIO_TARGET_MASK_HIGH           (0x00000000U)
+    #define PIN_W5500_SCLK                     (-1)          /* NOT DEFINED */
+    #define PIN_W5500_SCS                      (-1)          /* NOT DEFINED */
+    #define PIN_W5500_INT                      (-1)          /* NOT DEFINED */
+    #define PIN_W5500_MOSI                     (-1)          /* NOT DEFINED */
+    #define PIN_W5500_RST                      (-1)          /* NOT DEFINED */
+    #define PIN_W5500_MISO                     (-1)          /* NOT DEFINED */
 #endif
+
+#define ZE_GPIO_PIN_IS_VALID(pin)                                                                                                \
+    (((uint32_t)(pin) < 32U) ? (((ZE_GPIO_TARGET_MASK_LOW >> (uint32_t)(pin)) & 1U) != 0U)                                       \
+                             : (((uint32_t)(pin) <= ZE_GPIO_TARGET_PIN_MAX) &&                                                   \
+                                (((ZE_GPIO_TARGET_MASK_HIGH >> ((uint32_t)(pin) - 32U)) & 1U) != 0U)))
 
 /* GUARD/END *********************************************************************************************************************
  ********************************************************************************************************************************/

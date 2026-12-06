@@ -39,17 +39,17 @@ ZE_HEADER
  ********************************************************************************************************************************/
 
 #ifndef VALID
-    #define VALID                      (1U)          /*!< Valid GPIO pin indicator */
+    #define VALID                      (1U)                     /*!< Valid GPIO pin indicator */
 #endif
 #ifndef INVALID
-    #define INVALID                    (0U)          /*!< Invalid GPIO pin indicator */
+    #define INVALID                    (0U)                     /*!< Invalid GPIO pin indicator */
 #endif
 
-#define ZE_GPIO_NUM                (0)           /*!< Number of valid GPIOs */
-#define ZE_GPIO_NUM_MAX            (64)          /*!< Number of design GPIOs */
-#define ZE_GPIO_VALID_MASK_LOW     (0xFC3FFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 22..25) */
-#define ZE_GPIO_VALID_MASK_HIGH    (0x0001FFFFU) /*!< Valid GPIO mask for pins 32..48 */
-#define ZE_GPIO_QUICK_GET_ERR      (0xFFFFFFFFU) /*!< Error return value for ZE_GPIO_LevelQuickGet */
+#define ZE_GPIO_NUM                (0)                      /*!< Number of valid GPIOs */
+#define ZE_GPIO_NUM_MAX            (64)                     /*!< Number of design GPIOs */
+#define ZE_GPIO_VALID_MASK_LOW     ZE_GPIO_TARGET_MASK_LOW  /*!< Target-specific valid GPIO mask for pins 0..31 */
+#define ZE_GPIO_VALID_MASK_HIGH    ZE_GPIO_TARGET_MASK_HIGH /*!< Target-specific valid GPIO mask for pins 32..63 */
+#define ZE_GPIO_QUICK_GET_ERR      (0xFFFFFFFFU)            /*!< Error return value for ZE_GPIO_LevelQuickGet */
 
 #define ZE_GPIO_INIT_DEFAULT       {.valid = {.word_l = ZE_GPIO_VALID_MASK_LOW, .word_h = ZE_GPIO_VALID_MASK_HIGH}, .conf = {0}}
 
