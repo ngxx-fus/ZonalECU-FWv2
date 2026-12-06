@@ -8,6 +8,8 @@
 #include "Comm/STM-CAN/CAN_Drv.h"
 #include "Comm/STM-UART/UART.h"
 
+#define ZE_CAN_MAX_RX_PER_STEP    (16U)
+
 static uint32_t s_tx_counter = 0U;
 
 ze_err_t ZE_CAN_ServiceInit(void) {
@@ -43,7 +45,7 @@ void ZE_CAN_ServiceStep(void) {
        ZE_UART_Print("[ERR] CAN TX timeout\n");
     }
 
-    while (ZE_SUCCESS == ZE_CAN_FrameReceive(&rx_msg)) {
+    for (uint32_t rx_idx = 0U; (rx_idx < ZE_CAN_MAX_RX_PER_STEP) && (ZE_SUCCESS == ZE_CAN_FrameReceive(&rx_msg)); rx_idx++) {
        ZE_UART_Print     ("[RX] ID=0x");
        ZE_UART_PrintHex32(rx_msg.identifier);
        ZE_UART_Print     (" DATA0=0x");

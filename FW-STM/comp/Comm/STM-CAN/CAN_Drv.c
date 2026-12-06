@@ -68,9 +68,11 @@ ze_err_t ZE_CAN_Open(void) {
     /* Enable ABOM (auto bus-off recovery, bit 6) */
     CAN1_MCR |= (1UL << 6);
 
-    /* Bit timing for 500 kbps: 16 TQ = 1 + TS1(13) + TS2(2), SJW=1, sample point 87.5% */
-    /* BRP = (APB1 / (500000 * 16)) - 1 -> 4 for 36 MHz (brp_reg=3+1=4? Wait: 36MHz/(500k*16)=4.5 -> use 18 TQ: 1+15+2 -> brp=4) */
-    {
+    /* Bit timing for 500 kbps: 16 TQ for 8 MHz HSI fallback, 18 TQ for 36 MHz APB1 */
+    if (8000000UL == g_stm_apb1_hz) {
+        /* 8 MHz / (1 * (1 + 13 + 2)) = 500 kbps */
+        CAN1_BTR = (12UL << 16) | (1UL << 20);
+    } else {
         uint32_t brp = (g_stm_apb1_hz / (500000UL * 18UL));
         if (0UL == brp) {
             brp = 1UL;

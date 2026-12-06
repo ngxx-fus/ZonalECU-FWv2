@@ -677,7 +677,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--signal-timeout",
         type=parse_positive_float,
         default=None,
-        help="Warn if no CAN frames are received for N seconds.",
+        help="Warn and trigger USB reset/reconnect if no CAN frames are received for N seconds.",
     )
     parser.add_argument(
         "--no-color",
@@ -749,6 +749,7 @@ def main() -> int:
     reconnect_count = 0
     waiting_logged = False
     has_connected_once = False
+    fallback_bitrate: int | str | None = None
 
     print(
         colors.info(
@@ -772,12 +773,13 @@ def main() -> int:
             continue
 
         iface = candidates[0]
+        active_bitrate = args.bitrate if args.bitrate is not None else fallback_bitrate
         if not is_iface_up(iface):
-            if not bring_interface_up(iface, args.bitrate, listen_only, colors):
+            if not bring_interface_up(iface, active_bitrate, listen_only, colors):
                 if not waiting_logged:
-                    if args.bitrate is None:
+                    if active_bitrate is None:
                         print_down_hints(iface, colors)
-                    elif args.bitrate == "auto":
+                    elif active_bitrate == "auto":
                         print(
                             colors.warn(
                                 f"[{now_str()}] [AUTO-BAUD] No active CAN traffic detected on '{iface}'. Retrying..."
@@ -786,6 +788,11 @@ def main() -> int:
                     waiting_logged = True
                 time.sleep(args.poll_interval)
                 continue
+
+        effective_bitrate = (
+            args.bitrate if isinstance(args.bitrate, int) else get_configured_bitrate(iface)
+        )
+        fallback_bitrate = None
 
         sock: socket.socket | None = None
         try:
@@ -847,6 +854,8 @@ def main() -> int:
                         )
                         signal_warned = True
                         if reset_usb_device(iface, colors):
+                            if args.bitrate is None and effective_bitrate is not None:
+                                fallback_bitrate = effective_bitrate
                             raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
 
