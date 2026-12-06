@@ -13,9 +13,11 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$BuildDir  = Join-Path $ScriptDir "build"
-$BinFile   = Join-Path $BuildDir "ZonalECU_FWv2_STM.bin"
+$ScriptDir     = Split-Path -Parent $MyInvocation.MyCommand.Path
+$BuildDir      = Join-Path $ScriptDir "build"
+$BinFile       = Join-Path $BuildDir "ZonalECU_FWv2_STM.bin"
+$FlashBaseAddr = "0x08000000"
+$SwdFreqKhz    = "400"
 
 function Show-InstallHint {
     param([string]$ToolName)
@@ -87,8 +89,8 @@ function Invoke-Flash {
         Write-Host "[INFO] Firmware binary not found. Building first..." -ForegroundColor Yellow
         Invoke-Build
     }
-    Write-Host "[FLASH] Writing $BinFile @ 0x08000000 (SWD 400 kHz)..." -ForegroundColor Cyan
-    & st-flash --freq=400 --reset write $BinFile 0x08000000
+    Write-Host "[FLASH] Writing $BinFile @ $FlashBaseAddr (SWD $SwdFreqKhz kHz)..." -ForegroundColor Cyan
+    & st-flash "--freq=$SwdFreqKhz" --reset write $BinFile $FlashBaseAddr
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     Write-Host "[OK] Flash verified!" -ForegroundColor Green
 }

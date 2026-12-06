@@ -13,6 +13,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build"
 BIN_FILE="${BUILD_DIR}/ZonalECU_FWv2_STM.bin"
+FLASH_BASE_ADDR="0x08000000"
+SWD_FREQ_KHZ="400"
 
 RED='\033[0;31m'
 YELLOW='\033[1;33m'
@@ -83,10 +85,10 @@ do_flash() {
         do_build
     fi
 
-    echo -e "${CYAN}[FLASH] Writing ${BIN_FILE} @ 0x08000000 (SWD 400 kHz)...${NC}"
-    if ! st-flash --freq=400 --reset write "${BIN_FILE}" 0x08000000; then
+    echo -e "${CYAN}[FLASH] Writing ${BIN_FILE} @ ${FLASH_BASE_ADDR} (SWD ${SWD_FREQ_KHZ} kHz)...${NC}"
+    if ! st-flash --freq="${SWD_FREQ_KHZ}" --reset write "${BIN_FILE}" "${FLASH_BASE_ADDR}"; then
         echo -e "${YELLOW}[RETRY] Retrying with sudo (if USB permissions require root)...${NC}"
-        sudo st-flash --freq=400 --reset write "${BIN_FILE}" 0x08000000
+        sudo st-flash --freq="${SWD_FREQ_KHZ}" --reset write "${BIN_FILE}" "${FLASH_BASE_ADDR}"
     fi
     echo -e "${GREEN}[OK] Flash verified!${NC}"
 }
