@@ -10,9 +10,8 @@ reviews:
   review_status: true
   collapse_walkthrough: false
 
-  # Exclude vendor CMSIS headers and generated artifacts to keep PR reviews fast.
+  # Exclude generated artifacts to keep PR reviews fast.
   path_filters:
-    - "!FW-STM/Drivers/**"
     - "!FW-STM/main/SourceLists.txt"
     - "!FW-ESP/main/SourceLists.txt"
     - "!FW-Common/doc/doxygen_html/**"

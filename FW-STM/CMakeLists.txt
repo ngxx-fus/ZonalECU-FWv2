@@ -54,8 +54,10 @@ add_executable(${ELF_TARGET}
 target_include_directories(${ELF_TARGET} PRIVATE ${STM_INCLUDE_DIRS})
 target_compile_definitions(${ELF_TARGET} PRIVATE STM32F103xB)
 target_compile_options(${ELF_TARGET} PRIVATE -Os -g3 -Werror=unused-function -Werror=unused-variable)
+set(STM_LINKER_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/STM32F103C8Tx_FLASH.ld")
+set_property(TARGET ${ELF_TARGET} APPEND PROPERTY LINK_DEPENDS "${STM_LINKER_SCRIPT}")
 target_link_options(${ELF_TARGET} PRIVATE
-    -T "${CMAKE_CURRENT_LIST_DIR}/STM32F103C8Tx_FLASH.ld"
+    -T "${STM_LINKER_SCRIPT}"
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/${PROJECT_NAME}.map
 )
 

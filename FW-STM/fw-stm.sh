@@ -75,6 +75,10 @@ do_build() {
     echo -e "${CYAN}[BUILD] Configuring and building FW-STM...${NC}"
     cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" -DCMAKE_TOOLCHAIN_FILE="${SCRIPT_DIR}/arm-toolchain.cmake"
     cmake --build "${BUILD_DIR}" -j"$(nproc 2>/dev/null || echo 4)"
+    if [ ! -f "${BIN_FILE}" ]; then
+        echo -e "${RED}[ERROR] Build failed: missing ${BIN_FILE}${NC}" >&2
+        exit 1
+    fi
     echo -e "${GREEN}[OK] Build succeeded: ${BIN_FILE}${NC}"
 }
 

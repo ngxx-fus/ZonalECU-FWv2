@@ -51,6 +51,7 @@ CAN_FRAME_SIZE = struct.calcsize(CAN_FRAME_FMT)
 CAN_FILTER_FMT = "=II"
 
 SYS_CLASS_NET = Path("/sys/class/net")
+UsbAdapterIdentity = tuple[Path, str, str, str, str]
 LISTEN_ONLY_RE = re.compile(r"^[Oo](?:[Nn]|[Ff]{2})$")
 STANDARD_CAN_BITRATES = (500000, 250000, 1000000, 125000, 100000, 50000, 20000, 10000)
 
@@ -284,12 +285,15 @@ def run_ip_cmd(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 def get_configured_bitrate(iface: str) -> int | None:
     """Read already-configured CAN bitrate from `ip -details -json link show`, if any."""
-    res = subprocess.run(
-        ["ip", "-details", "-json", "link", "show", iface],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        res = subprocess.run(
+            ["ip", "-details", "-json", "link", "show", iface],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
     if res.returncode != 0 or not res.stdout.strip():
         return None
     try:
@@ -322,6 +326,30 @@ def find_usb_dev_node(iface: str) -> tuple[Path, Path] | None:
             except (OSError, ValueError):
                 return None
     return None
+
+
+def get_usb_adapter_identity(iface: str) -> UsbAdapterIdentity | None:
+    """Identify a USB CAN channel without relying on its network interface name."""
+    info = find_usb_dev_node(iface)
+    if info is None:
+        return None
+    usb_node, usb_dir = info
+    iface_path = SYS_CLASS_NET / iface
+    try:
+        device = (iface_path / "device").resolve(strict=True)
+        port = (iface_path / "dev_port").read_text().strip()
+        vendor = (usb_dir / "idVendor").read_text().strip()
+        product = (usb_dir / "idProduct").read_text().strip()
+        serial_file = usb_dir / "serial"
+        serial = serial_file.read_text().strip() if serial_file.exists() else ""
+        # Some multi-channel drivers do not assign unique dev_port values.
+        for peer in (device / "net").iterdir():
+            if peer.name != iface and (peer / "dev_port").read_text().strip() == port:
+                return None
+    except OSError:
+        return None
+    # Without a serial, only reuse the rate if USB kept the same device address.
+    return device, port, vendor, product, f"serial:{serial}" if serial else str(usb_node)
 
 
 def reset_usb_device(iface: str, colors: Colors) -> bool:
@@ -677,7 +705,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--signal-timeout",
         type=parse_positive_float,
         default=None,
-        help="Warn and trigger USB reset/reconnect if no CAN frames are received for N seconds.",
+        help=(
+            "Warn if no frames are received for N seconds. Without filters, this may reset "
+            "a USB adapter and reconnect, even on a quiet bus. With filters, only warn."
+        ),
     )
     parser.add_argument(
         "--no-color",
@@ -749,7 +780,7 @@ def main() -> int:
     reconnect_count = 0
     waiting_logged = False
     has_connected_once = False
-    fallback_bitrate: int | str | None = None
+    fallback_bitrates: dict[str | UsbAdapterIdentity, int] = {}
 
     print(
         colors.info(
@@ -773,7 +804,21 @@ def main() -> int:
             continue
 
         iface = candidates[0]
-        active_bitrate = args.bitrate if args.bitrate is not None else fallback_bitrate
+        recovery_key = None
+        if args.bitrate is None:
+            if args.interface == "auto":
+                recovery_key = get_usb_adapter_identity(iface)
+                if fallback_bitrates and recovery_key not in fallback_bitrates:
+                    for candidate in candidates[1:]:
+                        candidate_key = get_usb_adapter_identity(candidate)
+                        if candidate_key in fallback_bitrates:
+                            iface, recovery_key = candidate, candidate_key
+                            break
+            else:
+                recovery_key = iface
+        active_bitrate = args.bitrate
+        if recovery_key is not None:
+            active_bitrate = fallback_bitrates.get(recovery_key)
         if not is_iface_up(iface):
             if not bring_interface_up(iface, active_bitrate, listen_only, colors):
                 if not waiting_logged:
@@ -792,8 +837,6 @@ def main() -> int:
         effective_bitrate = (
             args.bitrate if isinstance(args.bitrate, int) else get_configured_bitrate(iface)
         )
-        fallback_bitrate = None
-
         sock: socket.socket | None = None
         try:
             sock = open_can_socket(iface, args.filters, timeout_sec=0.5)
@@ -807,6 +850,9 @@ def main() -> int:
                 waiting_logged = True
             time.sleep(args.poll_interval)
             continue
+
+        if recovery_key is not None:
+            fallback_bitrates.pop(recovery_key, None)
 
         if has_connected_once:
             reconnect_count += 1
@@ -848,14 +894,15 @@ def main() -> int:
                     ):
                         print(
                             colors.warn(
-                                f"[{now_str()}] [NO TRAFFIC] No frames on '{iface}' "
+                                f"[{now_str()}] [NO TRAFFIC] No "
+                                f"{'matching ' if args.filters else ''}frames on '{iface}' "
                                 f"for {args.signal_timeout:.1f}s"
                             )
                         )
                         signal_warned = True
-                        if reset_usb_device(iface, colors):
-                            if args.bitrate is None and effective_bitrate is not None:
-                                fallback_bitrate = effective_bitrate
+                        if not args.filters and reset_usb_device(iface, colors):
+                            if recovery_key is not None and effective_bitrate is not None:
+                                fallback_bitrates[recovery_key] = effective_bitrate
                             raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
 

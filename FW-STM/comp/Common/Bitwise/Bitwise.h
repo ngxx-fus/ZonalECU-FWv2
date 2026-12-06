@@ -49,11 +49,11 @@ ZE_HEADER
 
 #define OR3(A, B, C)                  OR(OR(A, B), C)
 #define AND3(A, B, C)                 AND(AND(A, B), C)
-#define XOR3(A, B, C)                 XOR(AND(A, B), C)
+#define XOR3(A, B, C)                 XOR(XOR(A, B), C)
 
-#define OR4(A, B, C)                  OR(OR3(A, B, C), D)
-#define AND4(A, B, C)                 AND(AND3(A, B, C), D)
-#define XOR4(A, B, C)                 XOR(XOR(A, B, C), D)
+#define OR4(A, B, C, D)               OR(OR3(A, B, C), D)
+#define AND4(A, B, C, D)              AND(AND3(A, B, C), D)
+#define XOR4(A, B, C, D)              XOR(XOR3(A, B, C), D)
 
 /* With BW_ prefix **************************************************************************************************************/
 
@@ -64,11 +64,11 @@ ZE_HEADER
 
 #define BW_OR3(A, B, C)               BW_OR(BW_OR(A, B), C)
 #define BW_AND3(A, B, C)              BW_AND(BW_AND(A, B), C)
-#define BW_XOR3(A, B, C)              BW_XOR(BW_AND(A, B), C)
+#define BW_XOR3(A, B, C)              BW_XOR(BW_XOR(A, B), C)
 
-#define BW_OR4(A, B, C)               BW_OR(BW_OR3(A, B, C), D)
-#define BW_AND4(A, B, C)              BW_AND(BW_AND3(A, B, C), D)
-#define BW_XOR4(A, B, C)              BW_XOR(BW_XOR(A, B, C), D)
+#define BW_OR4(A, B, C, D)            BW_OR(BW_OR3(A, B, C), D)
+#define BW_AND4(A, B, C, D)           BW_AND(BW_AND3(A, B, C), D)
+#define BW_XOR4(A, B, C, D)           BW_XOR(BW_XOR3(A, B, C), D)
 
 #define BW_SELF_AND(n, x)             ((n) = BW_AND((n), (x)))
 #define BW_SELF_OR(n, x)              ((n) = BW_OR((n), (x)))
@@ -105,7 +105,7 @@ ZE_HEADER
 #define BW16_BIT_CLR(n, bit)          BW_AND(n, BW_INV(UINT16_BIT(bit)))
 #define BW8_BIT_CLR(n, bit)           BW_AND(n, BW_INV(UINT8_BIT(bit)))
 
-#define BW32_MASK_L(msb)              ((1U << ((msb) + 1U)) - 1U)
+#define BW32_MASK_L(msb)              (UINT32_MAX >> (31U - (msb)))
 #define BW32_MASK_H(lsb)              (UINT32_MAX << ((lsb) - 0U))
 #define BW32_MASK(msb, lsb)           BW_AND(BW32_MASK_L(msb), BW32_MASK_H(lsb))
 #define BW32_MASK_INV(msb, lsb)       BW_INV(BW32_MASK(msb, lsb))

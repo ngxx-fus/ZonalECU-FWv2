@@ -4,7 +4,7 @@
  * @brief System clock initialization (72 MHz HSE+PLL, APB1=36 MHz, APB2=72 MHz) and SysTick 1ms tick for STM32F103C8T6.
  ********************************************************************************************************************************/
 
-#include <stdint.h>
+#include "stm32f1xx.h"
 
 #define REG32(addr)            (*(volatile uint32_t *)(addr))
 
@@ -21,6 +21,12 @@
 #define SYST_CVR               REG32(SYSTICK_BASE_ADDR + 0x08UL)
 
 #define HSE_STARTUP_TIMEOUT    (0x5000UL)
+#define STM_HSI_HZ             (8000000UL)
+#define STM_HSE_HZ             (8000000UL)
+
+uint32_t SystemCoreClock = STM_HSI_HZ;
+const uint8_t AHBPrescTable[16U] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U, 6U, 7U, 8U, 9U};
+const uint8_t APBPrescTable[8U] = {0U, 0U, 0U, 0U, 1U, 2U, 3U, 4U};
 
 uint32_t g_stm_sysclk_hz = 72000000UL;
 uint32_t g_stm_apb1_hz = 36000000UL;
@@ -39,6 +45,32 @@ void STM_DelayMs(uint32_t delay_ms) {
 
     while ((s_tick_ms - start) < delay_ms) {
     }
+}
+
+void SystemCoreClockUpdate(void) {
+    const uint32_t cfgr = RCC->CFGR;
+    uint32_t clock_hz = STM_HSI_HZ;
+
+    switch (cfgr & RCC_CFGR_SWS) {
+        case RCC_CFGR_SWS_HSE:
+            clock_hz = STM_HSE_HZ;
+            break;
+        case RCC_CFGR_SWS_PLL: {
+            const uint32_t pll_mul_bits = (cfgr & RCC_CFGR_PLLMULL) >> RCC_CFGR_PLLMULL_Pos;
+            const uint32_t pll_mul = (pll_mul_bits < 14U) ? pll_mul_bits + 2U : 16U;
+            if (0U == (cfgr & RCC_CFGR_PLLSRC)) {
+                clock_hz = STM_HSI_HZ / 2U;
+            } else {
+                clock_hz = STM_HSE_HZ >> ((cfgr & RCC_CFGR_PLLXTPRE) >> RCC_CFGR_PLLXTPRE_Pos);
+            }
+            clock_hz *= pll_mul;
+            break;
+        }
+        default:
+            break;
+    }
+
+    SystemCoreClock = clock_hz >> AHBPrescTable[(cfgr & RCC_CFGR_HPRE) >> RCC_CFGR_HPRE_Pos];
 }
 
 void SystemInit(void) {
@@ -65,14 +97,12 @@ void SystemInit(void) {
         RCC_CFGR = (RCC_CFGR & ~0x3UL) | 0x2UL; /* SW = PLL */
         while (0x8UL != (RCC_CFGR & 0xCUL)) {
         }
-
-        g_stm_sysclk_hz = 72000000UL;
-        g_stm_apb1_hz = 36000000UL;
-    } else {
-        /* Fallback to internal 8 MHz HSI if crystal fails */
-        g_stm_sysclk_hz = 8000000UL;
-        g_stm_apb1_hz = 8000000UL;
     }
+
+    /* If HSE failed, the reset clock source is the internal 8 MHz HSI. */
+    SystemCoreClockUpdate();
+    g_stm_sysclk_hz = SystemCoreClock;
+    g_stm_apb1_hz = SystemCoreClock >> APBPrescTable[(RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos];
 
     /* Configure SysTick for 1 ms tick */
     SYST_RVR = (g_stm_sysclk_hz / 1000UL) - 1UL;
