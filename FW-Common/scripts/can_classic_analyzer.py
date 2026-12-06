@@ -20,7 +20,9 @@ import argparse
 from dataclasses import dataclass
 from datetime import datetime
 import errno
+import fcntl
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -32,9 +34,10 @@ import time
 from typing import NoReturn
 
 
-# Linux <linux/can.h> & <linux/if_arp.h> constants
+# Linux <linux/can.h>, <linux/if_arp.h>, & <linux/usbdevice_fs.h> constants
 ARPHRD_CAN = 280
 IFF_UP = 0x1
+USBDEVFS_RESET = (ord("U") << 8) | 20
 
 CAN_EFF_FLAG = getattr(socket, "CAN_EFF_FLAG", 0x80000000)
 CAN_RTR_FLAG = getattr(socket, "CAN_RTR_FLAG", 0x40000000)
@@ -300,6 +303,59 @@ def get_configured_bitrate(iface: str) -> int | None:
         return None
 
 
+def find_usb_dev_node(iface: str) -> tuple[Path, Path] | None:
+    """Resolve (/dev/bus/usb/BBB/DDD, sysfs_usb_dir) for a USB-backed CAN interface."""
+    dev_link = SYS_CLASS_NET / iface / "device"
+    try:
+        resolved = dev_link.resolve(strict=True)
+    except OSError:
+        return None
+
+    for parent in (resolved, *resolved.parents):
+        bus_file = parent / "busnum"
+        dev_file = parent / "devnum"
+        if bus_file.exists() and dev_file.exists():
+            try:
+                bus = int(bus_file.read_text(encoding="utf-8").strip())
+                dev = int(dev_file.read_text(encoding="utf-8").strip())
+                return Path(f"/dev/bus/usb/{bus:03d}/{dev:03d}"), parent
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def reset_usb_device(iface: str, colors: Colors) -> bool:
+    """Issue USBDEVFS_RESET ioctl on the underlying USB device (software unplug/replug)."""
+    info = find_usb_dev_node(iface)
+    if info is None:
+        return False
+    usb_node, sys_usb_dir = info
+
+    # Disable USB autosuspend if writable to prevent future RX URB stalls.
+    power_ctrl = sys_usb_dir / "power" / "control"
+    try:
+        if power_ctrl.exists():
+            power_ctrl.write_text("on\n", encoding="utf-8")
+    except OSError:
+        pass
+
+    try:
+        fd = os.open(usb_node, os.O_WRONLY)
+    except OSError as exc:
+        print(colors.warn(f"[{now_str()}] [USB RESET] Cannot open {usb_node}: {exc.strerror or exc}"))
+        return False
+
+    try:
+        fcntl.ioctl(fd, USBDEVFS_RESET, 0)
+        print(colors.info(f"[{now_str()}] [USB RESET] Reset USB device {usb_node} for '{iface}'"))
+        return True
+    except OSError as exc:
+        print(colors.warn(f"[{now_str()}] [USB RESET] ioctl failed on {usb_node}: {exc.strerror or exc}"))
+        return False
+    finally:
+        os.close(fd)
+
+
 def set_interface_down(iface: str) -> None:
     """Bring a CAN interface down (best-effort)."""
     run_ip_cmd(["link", "set", iface, "down"])
@@ -427,6 +483,8 @@ def bring_interface_up(
     ok, err_msg = set_interface_up(iface, int(bitrate), listen_only=listen_only)
     if not ok:
         print(colors.warn(f"[{now_str()}] [WARN] Could not bring up {iface}: {err_msg}"))
+        if "broken pipe" in err_msg.lower() and reset_usb_device(iface, colors):
+            time.sleep(0.5)
         return False
 
     print(colors.ok(f"[{now_str()}] [UP] Brought up {iface} @ {bitrate} bps"))
@@ -788,6 +846,8 @@ def main() -> int:
                             )
                         )
                         signal_warned = True
+                        if reset_usb_device(iface, colors):
+                            raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
 
                 if not frame:

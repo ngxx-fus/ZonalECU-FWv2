@@ -41,6 +41,7 @@ This document records technical issues diagnosed across the project, root causes
 | **031** | Config / Preprocessor | `CONFIG_IDF_TARGET_ESP32*` macros in `FW-Config.h` always fell into `#else` (`0xECFFU`) | `SysConf.h` included `FW-Config.h` before `sdkconfig.h`, leaving `CONFIG_IDF_TARGET_*` undefined (0). | Include `"sdkconfig.h"` via `__has_include("sdkconfig.h")` in `SysConf.h` prior to `FW-Config.h`. |
 | **032** | Flashing / STM32 SWD | `st-flash` failed with `write_buffer_to_sram() == -1` & `openocd` rejected `idcode 0x2ba01477` | High default SWD clock dropped SRAM writes over jumper wires; Blue Pill uses clone MCU (`0x2ba01477` vs `0x1ba01477`). | Use `st-flash --freq=400` (with `BOOT0=1` if SWD is blocked) or pass `-c "set CPUTAPID 0x2ba01477"` to `openocd`. |
 | **033** | CI / ARM GCC | `fatal error: string.h: No such file or directory` in `Job 2: FW-STM Build` | `apt-get install --no-install-recommends gcc-arm-none-eabi` on Ubuntu skips `libnewlib-arm-none-eabi`. | Explicitly install `libnewlib-arm-none-eabi` alongside `gcc-arm-none-eabi` in `.github/workflows/ci.yml`. |
+| **034** | Tooling / SocketCAN | `gs_usb` stopped receiving frames (`Broken pipe` / RX URB stall) until physical USB replug | Repeated USB brownouts/disconnects wedge `gs_usb` RX URB endpoint even though `ip link` reports `UP`. | Issue `USBDEVFS_RESET` (`0x5514`) `ioctl` and set `power/control = on` in `can_classic_analyzer.py`. |
 
 ---
 
@@ -803,6 +804,20 @@ This document records technical issues diagnosed across the project, root causes
   - Added `libnewlib-arm-none-eabi` explicitly to the `apt-get install` package list in `Job 2` of `.github/workflows/ci.yml`.
 - **Key Lesson & Prevention Rule**:
   - Always install `libnewlib-arm-none-eabi` explicitly whenever installing `gcc-arm-none-eabi` with `--no-install-recommends` in Debian/Ubuntu CI containers.
+
+---
+
+### [ENTRY-034] `gs_usb` RX URB Stall & `Broken pipe` Recovery via `USBDEVFS_RESET`
+- **Date**: 2026-12-07
+- **Component**: `FW-Common/scripts/can_classic_analyzer.py`
+- **Symptom**:
+  - After repeated USB disconnects (`RTNETLINK answers: Broken pipe`), `can0` came back `UP` (`ERROR-ACTIVE`) and could still TX, but stopped receiving RX frames until the USB cable was physically unplugged and replugged.
+- **Root Cause**:
+  - USB brownouts/autosuspend can wedge the `gs_usb` IN (RX) URB endpoint in the kernel without tearing down the netdev interface.
+- **Fix Applied**:
+  - Added `reset_usb_device()` using `fcntl.ioctl(fd, USBDEVFS_RESET, 0)` on `/dev/bus/usb/<bus>/<dev>` and disabling USB autosuspend (`power/control = on`), triggered automatically on `Broken pipe` or `--signal-timeout`.
+- **Key Lesson & Prevention Rule**:
+  - Software `USBDEVFS_RESET` recovers wedged USB-CAN adapters cleanly without physical replug when running with write access to `/dev/bus/usb/*`.
 
 
 
