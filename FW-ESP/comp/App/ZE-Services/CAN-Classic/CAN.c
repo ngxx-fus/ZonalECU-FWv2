@@ -10,7 +10,6 @@
 #include "CAN.h"
 
 #include <stdint.h>
-#include <stdio.h>
 
 #include "App/ESP-FreeRTOS/All.h"
 #include "Comm/ESP-Logger/SysLog.h"
@@ -92,6 +91,7 @@ void ZE_Thread_CAN(void *p_pv_parameters) {
         (void)ZE_CAN_TestHello();
 
         while (ZE_SUCCESS == ZE_TWAI_FrameReceive(&s_can_ctrl, &rx_msg)) {
+            static const char s_hex_lut[] = "0123456789ABCDEF";
             uint8_t dlc = (rx_msg.dlc <= ZE_TWAI_CLASSIC_MAX_DLC) ? rx_msg.dlc : ZE_TWAI_CLASSIC_MAX_DLC;
             char hex_buf[(3U * ZE_TWAI_CLASSIC_MAX_DLC) + 1U] = {0};
             char ascii_buf[ZE_TWAI_CLASSIC_MAX_DLC + 1U] = {0};
@@ -99,7 +99,11 @@ void ZE_Thread_CAN(void *p_pv_parameters) {
 
             for (uint8_t idx = 0U; idx < dlc; idx++) {
                 uint8_t byte_val = rx_msg.data.u8[idx];
-                pos += (uint32_t)snprintf(&hex_buf[pos], sizeof(hex_buf) - pos, (0U == idx) ? "%02X" : " %02X", byte_val);
+                if (0U < idx) {
+                    hex_buf[pos++] = ' ';
+                }
+                hex_buf[pos++] = s_hex_lut[(byte_val >> 4U) & 0x0FU];
+                hex_buf[pos++] = s_hex_lut[byte_val & 0x0FU];
                 ascii_buf[idx] = ((byte_val >= 32U) && (byte_val < 127U)) ? (char)byte_val : '.';
             }
 

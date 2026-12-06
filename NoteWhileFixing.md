@@ -42,6 +42,7 @@ This document records technical issues diagnosed across the project, root causes
 | **032** | Flashing / STM32 SWD | `st-flash` failed with `write_buffer_to_sram() == -1` & `openocd` rejected `idcode 0x2ba01477` | High default SWD clock dropped SRAM writes over jumper wires; Blue Pill uses clone MCU (`0x2ba01477` vs `0x1ba01477`). | Use `st-flash --freq=400` (with `BOOT0=1` if SWD is blocked) or pass `-c "set CPUTAPID 0x2ba01477"` to `openocd`. |
 | **033** | CI / ARM GCC | `fatal error: string.h: No such file or directory` in `Job 2: FW-STM Build` | `apt-get install --no-install-recommends gcc-arm-none-eabi` on Ubuntu skips `libnewlib-arm-none-eabi`. | Explicitly install `libnewlib-arm-none-eabi` alongside `gcc-arm-none-eabi` in `.github/workflows/ci.yml`. |
 | **034** | Tooling / SocketCAN | `gs_usb` stopped receiving frames (`Broken pipe` / RX URB stall) until physical USB replug | Repeated USB brownouts/disconnects wedge `gs_usb` RX URB endpoint even though `ip link` reports `UP`. | Issue `USBDEVFS_RESET` (`0x5514`) `ioctl` and set `power/control = on` in `can_classic_analyzer.py`. |
+| **035** | Security / CodeQL | `Potentially overflowing call to snprintf` (High) in `CAN.c` | Accumulating `pos += snprintf(..., sizeof(buf) - pos, ...)` can underflow `sizeof(buf) - pos` if `snprintf` returns `>=` remaining size or `< 0`. | Avoid `snprintf` accumulation loops; use bounded nibble lookup (`s_hex_lut`) or clamp `snprintf` return strictly. |
 
 ---
 
@@ -818,6 +819,20 @@ This document records technical issues diagnosed across the project, root causes
   - Added `reset_usb_device()` using `fcntl.ioctl(fd, USBDEVFS_RESET, 0)` on `/dev/bus/usb/<bus>/<dev>` and disabling USB autosuspend (`power/control = on`), triggered automatically on `Broken pipe` or `--signal-timeout`.
 - **Key Lesson & Prevention Rule**:
   - Software `USBDEVFS_RESET` recovers wedged USB-CAN adapters cleanly without physical replug when running with write access to `/dev/bus/usb/*`.
+
+---
+
+### [ENTRY-035] CodeQL `snprintf` Return-Value Accumulation Alert in `CAN.c`
+- **Date**: 2026-12-07
+- **Component**: `FW-ESP/comp/App/ZE-Services/CAN-Classic/CAN.c`
+- **Symptom**:
+  - GitHub CodeQL flagged line 102 with High severity: `Potentially overflowing call to snprintf — The size argument of this snprintf call is derived from its return value, which may exceed the size of the buffer and overflow.`
+- **Root Cause**:
+  - `snprintf()` returns the number of bytes that *would* have been written (or `< 0` on error), not the actual clamped byte count. Adding it directly to `pos` allows `sizeof(buf) - pos` to underflow.
+- **Fix Applied**:
+  - Replaced `snprintf` with a direct, strictly bounded 4-bit hex nibble lookup (`s_hex_lut`) inside the `idx < dlc` (`<= 8`) loop and removed `<stdio.h>`.
+- **Key Lesson & Prevention Rule**:
+  - Never accumulate `pos += snprintf(...)` directly into `sizeof(buf) - pos`; prefer fixed-bound formatting (like hex lookup tables) or explicitly check `ret > 0` and clamp against remaining capacity.
 
 
 
