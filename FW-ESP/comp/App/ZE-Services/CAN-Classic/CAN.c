@@ -10,6 +10,7 @@
 #include "CAN.h"
 
 #include <stdint.h>
+#include <stdio.h>
 
 #include "App/ESP-FreeRTOS/All.h"
 #include "Comm/ESP-Logger/SysLog.h"
@@ -18,11 +19,11 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_CAN_TEST_CTX_PIN        (27)     /*!< CAN TX GPIO pin */
-#define ZE_CAN_TEST_CRX_PIN        (26)     /*!< CAN RX GPIO pin */
-#define ZE_CAN_TEST_STD_ID         (0x123U) /*!< Test CAN 2.0A 11-bit identifier */
-#define ZE_CAN_TEST_COUNTER_LEN    (4U)     /*!< Payload length of 32-bit test counter */
-#define ZE_CAN_TEST_PERIOD_MS      (1000U)  /*!< Periodic send interval in milliseconds */
+#define ZE_CAN_TEST_CTX_PIN        (27)        /*!< CAN TX GPIO pin */
+#define ZE_CAN_TEST_CRX_PIN        (26)        /*!< CAN RX GPIO pin */
+#define ZE_CAN_TEST_STD_ID         (ZE_CAN_ID) /*!< Test CAN 2.0A 11-bit identifier */
+#define ZE_CAN_TEST_COUNTER_LEN    (4U)        /*!< Payload length of 32-bit test counter */
+#define ZE_CAN_TEST_PERIOD_MS      (1000U)     /*!< Periodic send interval in milliseconds */
 
 /* PRIVATE VARIABLES *************************************************************************************************************
  ********************************************************************************************************************************/
@@ -49,7 +50,7 @@ ze_err_t ZE_CAN_TestHello(void) {
     ze_twai_info_t info = {0};
     ze_twai_frame_t tx_msg = {
         .identifier = ZE_CAN_TEST_STD_ID,
-        .id_format  = ZE_TWAI_ID_STD,
+        .id_format  = (ZE_CAN_TEST_STD_ID > ZE_TWAI_STD_ID_MASK) ? ZE_TWAI_ID_EXT : ZE_TWAI_ID_STD,
         .frame_type = ZE_TWAI_FRAME_DATA,
         .tx_mode    = ZE_TWAI_TX_NORMAL,
         .dlc        = ZE_CAN_TEST_COUNTER_LEN,
@@ -91,7 +92,19 @@ void ZE_Thread_CAN(void *p_pv_parameters) {
         (void)ZE_CAN_TestHello();
 
         while (ZE_SUCCESS == ZE_TWAI_FrameReceive(&s_can_ctrl, &rx_msg)) {
-           ZE_LOGI("TWAI RX ID=0x%lX DLC=%u", (unsigned long)rx_msg.identifier, (unsigned)rx_msg.dlc);
+            uint8_t dlc = (rx_msg.dlc <= ZE_TWAI_CLASSIC_MAX_DLC) ? rx_msg.dlc : ZE_TWAI_CLASSIC_MAX_DLC;
+            char hex_buf[(3U * ZE_TWAI_CLASSIC_MAX_DLC) + 1U] = {0};
+            char ascii_buf[ZE_TWAI_CLASSIC_MAX_DLC + 1U] = {0};
+            uint32_t pos = 0U;
+
+            for (uint8_t idx = 0U; idx < dlc; idx++) {
+                uint8_t byte_val = rx_msg.data.u8[idx];
+                pos += (uint32_t)snprintf(&hex_buf[pos], sizeof(hex_buf) - pos, (0U == idx) ? "%02X" : " %02X", byte_val);
+                ascii_buf[idx] = ((byte_val >= 32U) && (byte_val < 127U)) ? (char)byte_val : '.';
+            }
+
+           ZE_LOGI("TWAI RX ID=0x%lX DLC=%u DATA=[%s] |%s|", (unsigned long)rx_msg.identifier, (unsigned)dlc, hex_buf,
+                    ascii_buf);
         }
 
        ZE_RTOS_TaskSleep(ZE_CAN_TEST_PERIOD_MS);

@@ -38,6 +38,7 @@ This document records technical issues diagnosed across the project, root causes
 | **028** | SPI Driver / Hardware | W5500 `VERSIONR` read `0x00` or only first SPI transfer succeeded | `SPI.c` left `doutdin = 0` (half-duplex) and never cleared sticky `dma_int_raw.trans_done` before starting transfers. | Call `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)`. |
 | **029** | Tooling / SocketCAN | `candump` exited with `SIOCGIFINDEX: No such device` on unplug & no `python-can` / HW auto-baud | CLI `candump` exits when device disappears or is not yet plugged; `gs_usb` lacks HW auto-baudrate when DOWN. | Use native Python `socket.AF_CAN` with `/sys/class/net` (`ARPHRD_CAN=280`) polling, `IFF_UP` checks, and `listen-only` bitrate probing. |
 | **030** | Formatting | `align_all_macros()` 4-space alignment overwritten back to 1-space on pure `#define` blocks | `align_all_alias_blocks()` matched `(has_t and has_d) or len(valid) > 2`, re-aligning pure `#define` blocks. | Restrict `align_all_alias_blocks()` to mixed `typedef`/`#define` blocks (`if has_t and has_d:`). |
+| **031** | Config / Preprocessor | `CONFIG_IDF_TARGET_ESP32*` macros in `FW-Config.h` always fell into `#else` (`0xECFFU`) | `SysConf.h` included `FW-Config.h` before `sdkconfig.h`, leaving `CONFIG_IDF_TARGET_*` undefined (0). | Include `"sdkconfig.h"` via `__has_include("sdkconfig.h")` in `SysConf.h` prior to `FW-Config.h`. |
 
 ---
 
@@ -754,6 +755,20 @@ This document records technical issues diagnosed across the project, root causes
   - Changed the condition in `align_all_alias_blocks()` to `if has_t and has_d:` so it only formats mixed `typedef`/`#define` alias blocks while leaving pure `#define` blocks to `align_all_macros()`.
 - **Key Lesson & Prevention Rule**:
   - Keep post-processing passes strictly scoped to their intended syntax (`has_t and has_d` for mixed alias blocks) so later passes do not silently undo earlier alignment passes.
+
+---
+
+### [ENTRY-031] `CONFIG_IDF_TARGET_ESP32*` Evaluating to `0` in `FW-Config.h` Due to Missing `sdkconfig.h`
+- **Date**: 2026-12-07
+- **Component**: `FW-ESP/comp/Common/Base/SysConf.h` & `FW-Common/conf/FW-Config.h`
+- **Symptom**:
+  - Target-gated macros in `FW-Config.h` (`ZE_CAN_ID` resolving to `0xECFFU` instead of `0xEC0AU`/`0xEC0BU`, `PIN_W5500_*` resolving to `-1`, etc.) silently took the `#else` branch even during ESP-IDF builds.
+- **Root Cause**:
+  - `SysConf.h` included `../../../../FW-Common/conf/FW-Config.h` without including ESP-IDF's `sdkconfig.h` first. In C preprocessor `#if` expressions, undefined `CONFIG_IDF_TARGET_ESP32*` identifiers evaluate to `0`, failing `(VALID == CONFIG_IDF_TARGET_ESP32*)`.
+- **Fix Applied**:
+  - Added guarded `#if defined(__has_include)` / `#if __has_include("sdkconfig.h")` / `#include "sdkconfig.h"` in `SysConf.h` before `FW-Config.h` (preserving host unit-test builds that lack `sdkconfig.h`).
+- **Key Lesson & Prevention Rule**:
+  - Always include `sdkconfig.h` (guarded with `__has_include` for host-test portability) before any shared configuration header that branches on `CONFIG_IDF_TARGET_*`.
 
 
 
