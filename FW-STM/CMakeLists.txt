@@ -16,7 +16,12 @@ file(GLOB_RECURSE STM_MAIN_SRCS "${CMAKE_CURRENT_LIST_DIR}/main/*.c")
 file(GLOB_RECURSE STM_STARTUP_SRCS "${CMAKE_CURRENT_LIST_DIR}/startup/*.c" "${CMAKE_CURRENT_LIST_DIR}/startup/*.s")
 
 file(GLOB_RECURSE STM_ALL_HEADERS "${CMAKE_CURRENT_LIST_DIR}/comp/*.h" "${CMAKE_CURRENT_LIST_DIR}/main/*.h")
-set(STM_INCLUDE_DIRS "${CMAKE_CURRENT_LIST_DIR}/comp" "${CMAKE_CURRENT_LIST_DIR}/main")
+set(STM_INCLUDE_DIRS
+    "${CMAKE_CURRENT_LIST_DIR}/comp"
+    "${CMAKE_CURRENT_LIST_DIR}/main"
+    "${CMAKE_CURRENT_LIST_DIR}/Drivers/CMSIS/Include"
+    "${CMAKE_CURRENT_LIST_DIR}/Drivers/CMSIS/Device/ST/STM32F1xx/Include"
+)
 foreach(hdr ${STM_ALL_HEADERS})
     get_filename_component(hdr_dir "${hdr}" DIRECTORY)
     list(APPEND STM_INCLUDE_DIRS "${hdr_dir}")

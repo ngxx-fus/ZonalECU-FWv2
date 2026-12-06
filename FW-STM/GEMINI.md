@@ -13,6 +13,7 @@ This document establishes the interaction rules, architectural boundaries, and h
 - **Directory README & Context Alignment (Pre-Modification Check)**: Whenever modifying code or configuration in any directory, the assistant **MUST** first read the local `readme.md`, project-level `readme.md`, `GEMINI.md`, and `RULES.md`. Verify whether the local directory's Readme aligns with the intended modification.
 - **Brief Pre-Execution Explanation**: The assistant **MUST** provide a brief explanation of what it is about to do and why BEFORE performing any edits or tool executions.
 - **Language Convention**: All source code comments, header documentation, and build scripts must be written strictly in **English**.
+- **CMSIS Register Definitions**: Always use official ST CMSIS peripheral structs and bitfield macros from `stm32f1xx.h` / `stm32f103xb.h` (under `FW-STM/Drivers/CMSIS/`, already included via `SysConf.h`) for register-level access instead of hardcoding raw peripheral base/offset addresses.
 
 ---
 
