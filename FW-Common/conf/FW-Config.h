@@ -41,6 +41,10 @@
  *  Disable: For silent/headless builds; automatically disables dependent FreeRTOS, W5500_b, and CAN services. */
 #define ZE_SUPPORT_LOGGER_EN               ENABLED
 
+/** Enable:  When ESP-Mem memory helpers are needed (required by Flash, FreeRTOS, W5500_b, and Service).
+ *  Disable: For minimal builds without memory helpers; automatically disables Flash, FreeRTOS, W5500_b. */
+#define ZE_SUPPORT_MEM_EN                  ENABLED
+
 /** Enable:  When ESP-GPIO peripheral control is used (required by ETH-W5500_b; ESP32 supports subset of pins via ZE_GPIO_TARGET_MASK_*).
  *  Disable: When no GPIO-controlled peripheral is active; automatically disables ETH-W5500_b. */
 #define ZE_SUPPORT_GPIO_EN                 ENABLED
@@ -69,12 +73,12 @@
  * User-configurable (ENABLED/DISABLED) ONLY when all required dependencies and target constraints are met.
  ********************************************************************************************************************************/
 
-/** Enable:  When ESP-Mem (external PSRAM/memory helpers) is needed (ESP32-S3 only; required by Flash, FreeRTOS, W5500_b).
- *  Disable: On non-S3 targets without external RAM or minimal builds; disables Flash, FreeRTOS, W5500_b. */
+/** Enable:  When external PSRAM (ESP-PSRAM) is needed (ESP32-S3 only).
+ *  Disable: On non-S3 targets without external PSRAM or when testing internal-RAM-only builds. */
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3)
-    #define ZE_SUPPORT_MEM_EN                  ENABLED
+    #define ZE_SUPPORT_PSRAM_EN                ENABLED
 #else
-    #define ZE_SUPPORT_MEM_EN                  DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_PSRAM_EN                DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  When 64KB persistent flash storage (ESP-Flash) is needed (requires ZE_SUPPORT_MEM_EN).
@@ -142,8 +146,8 @@
     #define ZE_SRV_SOMEIP_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
-#if (ENABLED == ZE_SUPPORT_MEM_EN) && (VALID != CONFIG_IDF_TARGET_ESP32S3)
-    #error "Invalid FW-Config.h: ZE_SUPPORT_MEM_EN requires ESP32-S3 (external RAM)"
+#if (ENABLED == ZE_SUPPORT_PSRAM_EN) && (VALID != CONFIG_IDF_TARGET_ESP32S3)
+    #error "Invalid FW-Config.h: ZE_SUPPORT_PSRAM_EN requires ESP32-S3 (external RAM)"
 #endif
 
 #if (ENABLED == ZE_SUPPORT_W5500_B_EN) && (ENABLED != ZE_SUPPORT_SPI_B_EN)
@@ -160,6 +164,16 @@
 
 /* MACROS/NETWORK & TARGET PINOUT ************************************************************************************************
  ********************************************************************************************************************************/
+
+#if (VALID == CONFIG_IDF_TARGET_ESP32S3)
+    #define ZE_CAN_ID                          (0xEC0AU)     /*!< ESP32-S3 node CAN ID (29-bit extended) */
+#elif (VALID == CONFIG_IDF_TARGET_ESP32)
+    #define ZE_CAN_ID                          (0xEC0BU)     /*!< ESP32 node CAN ID (29-bit extended) */
+#elif defined(STM32F103xB) || defined(STM32F1)
+    #define ZE_CAN_ID                          (0xEC1AU)     /*!< STM32F103 node CAN ID (29-bit extended) */
+#else
+    #define ZE_CAN_ID                          (0xECFFU)     /*!< Fallback node CAN ID */
+#endif
 
 #define IP_ADDR(oct0, oct1, oct2, oct3)    0x##oct0##oct1##oct2##oct3##U
 #define IP_HEX(a, b, c, d, e, f)           0x##a##b##c##d##e##f##LLU
