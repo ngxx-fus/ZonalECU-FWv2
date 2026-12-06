@@ -19,6 +19,19 @@
 #include "Common/Error/All.h"
 #include "W5500_Regs.h"
 
+#if (ENABLED != ZE_SUPPORT_SPI_B_EN)
+    #error "ETH-W5500_b requires ZE_SUPPORT_SPI_B_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_GPIO_EN)
+    #error "ETH-W5500_b requires ZE_SUPPORT_GPIO_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_MEM_EN)
+    #error "ETH-W5500_b requires ZE_SUPPORT_MEM_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_LOGGER_EN)
+    #error "ETH-W5500_b requires ZE_SUPPORT_LOGGER_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 
@@ -27,18 +40,18 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_HEADER_BYTES       (3U)      /*!< W5500 SPI frame header size (2B address + 1B control) */
-#define ZE_W5500_MAX_PAYLOAD_BYTES  (1500U)   /*!< Maximum single SPI payload transfer size in bytes */
-#define ZE_W5500_FRAME_BUF_BYTES    (1504U)   /*!< 4-byte aligned frame buffer size (3B header + 1500B payload + 1B pad) */
-#define ZE_W5500_FRAME_BUF_WORDS    (376U)    /*!< Frame buffer size expressed in 32-bit words (1504 / 4) */
+#define ZE_W5500_HEADER_BYTES          (3U)      /*!< W5500 SPI frame header size (2B address + 1B control) */
+#define ZE_W5500_MAX_PAYLOAD_BYTES     (1500U)   /*!< Maximum single SPI payload transfer size in bytes */
+#define ZE_W5500_FRAME_BUF_BYTES       (1504U)   /*!< 4-byte aligned frame buffer size (3B header + 1500B payload + 1B pad) */
+#define ZE_W5500_FRAME_BUF_WORDS       (376U)    /*!< Frame buffer size expressed in 32-bit words (1504 / 4) */
 
-#define ZE_W5500_DEFAULT_TIMEOUT_MS (100U)    /*!< Default SPI transaction timeout in milliseconds */
-#define ZE_W5500_DEFAULT_LOCK_US    (100000U) /*!< Default mutex acquisition timeout in microseconds (100 ms) */
-#define ZE_W5500_RESET_HOLD_US      (600U)    /*!< Hardware RST low pulse width (W5500 datasheet minimum: 500 us) */
-#define ZE_W5500_PLL_LOCK_WAIT_MS   (50U)     /*!< Post-reset settle delay for internal PLL lock */
+#define ZE_W5500_DEFAULT_TIMEOUT_MS    (100U)    /*!< Default SPI transaction timeout in milliseconds */
+#define ZE_W5500_DEFAULT_LOCK_US       (100000U) /*!< Default mutex acquisition timeout in microseconds (100 ms) */
+#define ZE_W5500_RESET_HOLD_US         (600U)    /*!< Hardware RST low pulse width (W5500 datasheet minimum: 500 us) */
+#define ZE_W5500_PLL_LOCK_WAIT_MS      (50U)     /*!< Post-reset settle delay for internal PLL lock */
 
-#define ZE_W5500_LOOPBACK_TX_BYTES  (2U)      /*!< Payload length for SPI loopback diagnostic */
-#define ZE_W5500_LOOPBACK_RX_BYTES  (5U)      /*!< Total SPI frame length (3B header + 2B payload) for loopback diagnostic */
+#define ZE_W5500_LOOPBACK_TX_BYTES     (2U)      /*!< Payload length for SPI loopback diagnostic */
+#define ZE_W5500_LOOPBACK_RX_BYTES     (5U)      /*!< Total SPI frame length (3B header + 2B payload) for loopback diagnostic */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

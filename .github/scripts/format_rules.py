@@ -1220,7 +1220,7 @@ def align_all_alias_blocks(text: str) -> str:
                     break
 
             valid = [b for b in block_lines if b[1] or b[2]]
-            if (has_t and has_d) or len(valid) > 2:
+            if has_t and has_d:
                 max_col2 = 0
                 for b in valid:
                     if b[1]:
@@ -1657,7 +1657,7 @@ def align_macro_definitions_in_section(lines: list, max_line_width: int = BANNER
     - Matches both object-like and function-like / parameterized macros:
       #define NAME val
       #define NAME(args...) val
-    - Target value column is max(len(#define + name)) + 1 across the section.
+    - Target value column is max(len(#define + name)) + 4 across the section.
     - If #define + value + comment exceeds max_line_width, break to next line with trailing '\\'.
     - Trailing comments are aligned to max(code_length) + 1.
     """
@@ -1687,7 +1687,7 @@ def align_macro_definitions_in_section(lines: list, max_line_width: int = BANNER
         return lines
 
     max_prefix_len = max(len(c[1] + c[2]) for c in candidates)
-    target_val_col = max_prefix_len + 1
+    target_val_col = max_prefix_len + 4
 
     formatted_dict = {}
     max_code_len = 0

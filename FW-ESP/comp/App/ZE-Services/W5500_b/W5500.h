@@ -15,6 +15,13 @@
 
 #include "Common/Base/All.h"
 
+#if (ENABLED != ZE_SUPPORT_W5500_B_EN)
+    #error "W5500_b service requires ZE_SUPPORT_W5500_B_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_LOGGER_EN)
+    #error "W5500_b service requires ZE_SUPPORT_LOGGER_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 

@@ -10,6 +10,7 @@
 0x8c5d : comp/App/SOME-IP/Message/SOMEIP_Message.c
 0x2c7a : comp/App/SOME-IP/Serialization/SOMEIP_Serialization.c
 0xf2c4 : comp/App/SOME-IP/Server/SOMEIP_Server.c
+0xc85f : comp/App/ZE-Services/CAN-Classic/CAN.c
 0x9dd0 : comp/App/ZE-Services/SOME-IP/SOMP-IP.c
 0xc35d : comp/App/ZE-Services/Service/Service.c
 0x01c6 : comp/App/ZE-Services/Startup.c
@@ -21,6 +22,7 @@
 0xc87a : comp/Comm/ESP-Mem/Mem.c
 0xd58f : comp/Comm/ESP-Mutex/ESP-Mutex.c
 0x38c9 : comp/Comm/ESP-SPI_b/SPI.c
+0xb06e : comp/Comm/ESP-TWAI/TWAI.c
 0x3fa4 : comp/Comm/ETH-W5500_b/Eth_W5500.c
 0xf7dd : comp/Common/Error/Error.c
 0x3bcf : comp/Common/Mutex/Mutex.c

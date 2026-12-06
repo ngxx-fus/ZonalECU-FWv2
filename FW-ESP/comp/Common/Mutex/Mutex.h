@@ -26,47 +26,47 @@ ZE_HEADER
  ********************************************************************************************************************************/
 
 #ifndef ZE_MUTEX_NO_TIMEOUT_EN
-    #define ZE_MUTEX_NO_TIMEOUT_EN     0
+    #define ZE_MUTEX_NO_TIMEOUT_EN        0
 #endif
 
 #ifndef ZE_MUTEX_DISABLE_IRQ
-    #define ZE_MUTEX_DISABLE_IRQ()      /* Place holder */
+    #define ZE_MUTEX_DISABLE_IRQ()         /* Place holder */
 #endif
 
 #ifndef ZE_MUTEX_ENABLE_IRQ
-    #define ZE_MUTEX_ENABLE_IRQ()       /* Place holder */
+    #define ZE_MUTEX_ENABLE_IRQ()          /* Place holder */
 #endif
 
 #ifndef ZE_MUTEX_YIELD
-    #define ZE_MUTEX_YIELD()            /* Place holder */
+    #define ZE_MUTEX_YIELD()               /* Place holder */
 #endif
 
 #ifndef ZE_MUTEX_WATCH_DOG_RESET
-    #define ZE_MUTEX_WATCH_DOG_RESET()  /* Place holder */
+    #define ZE_MUTEX_WATCH_DOG_RESET()     /* Place holder */
 #endif
 
 #ifndef ZE_MUTEX_CPU_DELAY_US
-    #define ZE_MUTEX_CPU_DELAY_US(us)   /* Place holder */
+    #define ZE_MUTEX_CPU_DELAY_US(us)      /* Place holder */
 #endif
 
 /* Backward compatible aliases */
 #ifndef ZE_NO_TIMEOUT_EN
-    #define ZE_NO_TIMEOUT_EN           ZE_MUTEX_NO_TIMEOUT_EN
+    #define ZE_NO_TIMEOUT_EN              ZE_MUTEX_NO_TIMEOUT_EN
 #endif
 #ifndef ZE_DISABLE_IRQ
-    #define ZE_DISABLE_IRQ()           ZE_MUTEX_DISABLE_IRQ()
+    #define ZE_DISABLE_IRQ()              ZE_MUTEX_DISABLE_IRQ()
 #endif
 #ifndef ZE_ENABLE_IRQ
-    #define ZE_ENABLE_IRQ()            ZE_MUTEX_ENABLE_IRQ()
+    #define ZE_ENABLE_IRQ()               ZE_MUTEX_ENABLE_IRQ()
 #endif
 #ifndef ZE_YIELD
-    #define ZE_YIELD()                 ZE_MUTEX_YIELD()
+    #define ZE_YIELD()                    ZE_MUTEX_YIELD()
 #endif
 #ifndef ZE_WATCH_DOG_RESET
-    #define ZE_WATCH_DOG_RESET()       ZE_MUTEX_WATCH_DOG_RESET()
+    #define ZE_WATCH_DOG_RESET()          ZE_MUTEX_WATCH_DOG_RESET()
 #endif
 #ifndef CPU_DELAY_US
-    #define CPU_DELAY_US(us)           ZE_MUTEX_CPU_DELAY_US(us)
+    #define CPU_DELAY_US(us)              ZE_MUTEX_CPU_DELAY_US(us)
 #endif
 
 /* DEFINITIONS *******************************************************************************************************************

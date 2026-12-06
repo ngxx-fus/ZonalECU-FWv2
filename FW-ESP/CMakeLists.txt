@@ -28,6 +28,23 @@ if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/.git/hooks" AND
     message(STATUS "[ZonalECU-FWv2] Installed Git pre-commit hook (.git/hooks/pre-commit)")
 endif()
 
+# ==============================================================================
+# Parse component build toggles from FW-Common/conf/FW-Config.h
+# ==============================================================================
+set(FW_CONFIG_HEADER "${CMAKE_CURRENT_LIST_DIR}/../FW-Common/conf/FW-Config.h")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FW_CONFIG_HEADER}")
+file(READ "${FW_CONFIG_HEADER}" FW_CONFIG_CONTENT)
+
+set(ZE_BUILD_SPI_B OFF)
+if(FW_CONFIG_CONTENT MATCHES "(^|\n)[ \t]*#define[ \t]+ZE_SUPPORT_SPI_B_EN[ \t]+ENABLED([ \t\r\n]|/\\*|//|$)")
+    set(ZE_BUILD_SPI_B ON)
+endif()
+
+set(ZE_BUILD_W5500_B OFF)
+if(ZE_BUILD_SPI_B AND FW_CONFIG_CONTENT MATCHES "(^|\n)[ \t]*#define[ \t]+ZE_SUPPORT_W5500_B_EN[ \t]+ENABLED([ \t\r\n]|/\\*|//|$)")
+    set(ZE_BUILD_W5500_B ON)
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # Enforce strict compiler warnings as errors (Layer 2: Build Gatekeeper)

@@ -13,7 +13,7 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define TO_STR(x) #x
+#define TO_STR(x)    #x
 #define RETURN_TO_STR(x)                                                                                                         \
     case (x):                                                                                                                    \
         return TO_STR(x);
@@ -59,6 +59,15 @@ OUT const char *ZE_ErrToStr(IN ze_err_t err) {
        RETURN_TO_STR(ZE_ERR_BASE_COMM);
        RETURN_TO_STR(ZE_ERR_BASE_W5500);
        RETURN_TO_STR(ZE_ERR_BASE_CAN);
+       RETURN_TO_STR(ZE_ERR_CAN_BUS_OFF);
+       RETURN_TO_STR(ZE_ERR_CAN_ERR_PASSIVE);
+       RETURN_TO_STR(ZE_ERR_CAN_ARB_LOST);
+       RETURN_TO_STR(ZE_ERR_CAN_BUS_ERR);
+       RETURN_TO_STR(ZE_ERR_CAN_RX_OVERRUN);
+       RETURN_TO_STR(ZE_ERR_CAN_TX_FAILED);
+       RETURN_TO_STR(ZE_ERR_CAN_RX_EMPTY);
+       RETURN_TO_STR(ZE_ERR_CAN_INVALID_DLC);
+       RETURN_TO_STR(ZE_ERR_CAN_INVALID_ID);
        RETURN_TO_STR(ZE_ERR_BASE_STORAGE);
        RETURN_TO_STR(ZE_ERR_BASE_IO);
         default:

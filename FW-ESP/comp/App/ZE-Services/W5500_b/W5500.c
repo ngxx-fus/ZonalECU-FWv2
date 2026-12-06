@@ -13,21 +13,19 @@
 #include <stdint.h>
 #include <string.h>
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-
+#include "App/ESP-FreeRTOS/All.h"
 #include "Comm/ESP-Logger/SysLog.h"
 #include "Comm/ETH-W5500_b/All.h"
 
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_MAC_ADDR_BYTES    (6U)    /*!< Ethernet MAC address length in bytes */
-#define ZE_W5500_POLL_INTERVAL_MS  (1000U) /*!< PHY link status polling interval in milliseconds */
-#define ZE_W5500_RETRY_DELAY_MS    (2000U) /*!< Retry delay in milliseconds if hardware init fails */
-#define ZE_W5500_PHY_AUTONEG_RST   (0x78U) /*!< PHYCFGR: RST=0 (reset), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
-#define ZE_W5500_PHY_AUTONEG_RUN   (0xF8U) /*!< PHYCFGR: RST=1 (normal), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
-#define ZE_W5500_PHY_RESET_WAIT_MS (20U)   /*!< PHY reset pulse duration in milliseconds */
+#define ZE_W5500_MAC_ADDR_BYTES       (6U)    /*!< Ethernet MAC address length in bytes */
+#define ZE_W5500_POLL_INTERVAL_MS     (1000U) /*!< PHY link status polling interval in milliseconds */
+#define ZE_W5500_RETRY_DELAY_MS       (2000U) /*!< Retry delay in milliseconds if hardware init fails */
+#define ZE_W5500_PHY_AUTONEG_RST      (0x78U) /*!< PHYCFGR: RST=0 (reset), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
+#define ZE_W5500_PHY_AUTONEG_RUN      (0xF8U) /*!< PHYCFGR: RST=1 (normal), OPMD=1, OPMDC=111 (All-capable Auto-Neg) */
+#define ZE_W5500_PHY_RESET_WAIT_MS    (20U)   /*!< PHY reset pulse duration in milliseconds */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -175,11 +173,11 @@ static ze_err_t prv_w5500_net_config(void) {
     /* Force PHY software-configured All-Capable Auto-Negotiation (OPMD=1, OPMDC=111) */
     err = ZE_W5500_RegWrite8(&g_ze_w5500_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_PHYCFGR, ZE_W5500_PHY_AUTONEG_RST);
     if (ZE_SUCCESS == err) {
-       vTaskDelay(pdMS_TO_TICKS(ZE_W5500_PHY_RESET_WAIT_MS));
+       ZE_RTOS_TaskSleep(ZE_W5500_PHY_RESET_WAIT_MS);
         err = ZE_W5500_RegWrite8(&g_ze_w5500_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_PHYCFGR, ZE_W5500_PHY_AUTONEG_RUN);
     }
     if (ZE_SUCCESS == err) {
-       vTaskDelay(pdMS_TO_TICKS(ZE_W5500_PHY_RESET_WAIT_MS));
+       ZE_RTOS_TaskSleep(ZE_W5500_PHY_RESET_WAIT_MS);
         err = ZE_W5500_RegRead8(&g_ze_w5500_ctrl, ZE_W5500_BSB_COMMON_REG, ZE_W5500_REG_PHYCFGR, &phy_after);
     }
     if (ZE_SUCCESS != err) {
@@ -238,14 +236,14 @@ void ZE_Thread_W5500(void *p_pv_parameters) {
         if ((ZE_SUCCESS == prv_w5500_hw_init()) && (ZE_SUCCESS == prv_w5500_net_config())) {
             is_ready = true;
         } else {
-           ZE_LOGW   ("W5500 init retrying in %u ms...", (unsigned)ZE_W5500_RETRY_DELAY_MS);
-           vTaskDelay(pdMS_TO_TICKS(ZE_W5500_RETRY_DELAY_MS));
+           ZE_LOGW          ("W5500 init retrying in %u ms...", (unsigned)ZE_W5500_RETRY_DELAY_MS);
+           ZE_RTOS_TaskSleep(ZE_W5500_RETRY_DELAY_MS);
         }
     }
 
     for (;;) {
        prv_w5500_poll_phy(&was_link_up);
-       vTaskDelay        (pdMS_TO_TICKS(ZE_W5500_POLL_INTERVAL_MS));
+       ZE_RTOS_TaskSleep (ZE_W5500_POLL_INTERVAL_MS);
     }
 }
 

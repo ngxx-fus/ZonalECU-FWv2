@@ -12,13 +12,46 @@
 #include <string.h>
 #include "Comm/ESP-Logger/SysLog.h"
 #include "Comm/ESP-Mem/Mem.h"
-#include "SOME-IP/SOMP-IP.h"
-#include "W5500_b/W5500.h"
+#if (ENABLED == ZE_CAN_CLASSIC_EN)
+    #include "CAN-Classic/CAN.h"
+#endif
+#if (ENABLED == ZE_SOMEIP_SRV_EN)
+    #include "SOME-IP/SOMP-IP.h"
+#endif
+#if (ENABLED == ZE_ETHERNET_B_EN) && (ENABLED == ZE_SUPPORT_W5500_B_EN) && (ENABLED == ZE_SUPPORT_SPI_B_EN) &&                   \
+        (VALID == CONFIG_IDF_TARGET_ESP32S3)
+    #include "W5500_b/W5500.h"
+#endif
 
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_DEFAULT_STACK_SIZE_BYTE 4096U
+#define ZE_DEFAULT_STACK_SIZE_BYTE    4096U
+
+#if (ENABLED == ZE_CAN_CLASSIC_EN)
+    #define ZE_SRV_CAN_ENTRY              ZE_Thread_CAN
+    #define ZE_SRV_CAN_STAT               ZE_SRV_ENABLED
+#else
+    #define ZE_SRV_CAN_ENTRY              NULL
+    #define ZE_SRV_CAN_STAT               ZE_SRV_DISABLED
+#endif
+
+#if (ENABLED == ZE_ETHERNET_B_EN) && (ENABLED == ZE_SUPPORT_W5500_B_EN) && (ENABLED == ZE_SUPPORT_SPI_B_EN) &&                   \
+        (VALID == CONFIG_IDF_TARGET_ESP32S3)
+    #define ZE_SRV_ETH_ENTRY              ZE_Thread_W5500
+    #define ZE_SRV_ETH_STAT               ZE_SRV_ENABLED
+#else
+    #define ZE_SRV_ETH_ENTRY              NULL
+    #define ZE_SRV_ETH_STAT               ZE_SRV_DISABLED
+#endif
+
+#if (ENABLED == ZE_SOMEIP_SRV_EN)
+    #define ZE_SRV_SOMEIP_ENTRY           ZE_Thread_SOMEIP
+    #define ZE_SRV_SOMEIP_STAT            ZE_SRV_ENABLED
+#else
+    #define ZE_SRV_SOMEIP_ENTRY           NULL
+    #define ZE_SRV_SOMEIP_STAT            ZE_SRV_DISABLED
+#endif
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -32,63 +65,33 @@
 /** @brief Registered application service table */
 static ze_srv_t prv_srv_list[ZE_SRV_COUNT_MAX] = {
     {
-        .p_srv      = NULL,
+        .p_srv      = ZE_SRV_CAN_ENTRY,
         .p_param    = NULL,
         .p_handle   = NULL,
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_HIGH,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Motor",
+        .core_id    = ZE_SRV_CORE_ANY,
+        .stat       = ZE_SRV_CAN_STAT,
+        .name       = "CAN-Classic",
     },
     {
-        .p_srv      = ZE_Thread_W5500,
+        .p_srv      = ZE_SRV_ETH_ENTRY,
         .p_param    = NULL,
         .p_handle   = NULL,
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_HIGH,
         .core_id    = ZE_SRV_CORE_0,
-        .stat       = ZE_SRV_ENABLED,
+        .stat       = ZE_SRV_ETH_STAT,
         .name       = "Ethernet",
     },
     {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_NORMAL,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Ultrasonic",
-    },
-    {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_LOW,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "HeartBeat",
-    },
-    {
-        .p_srv      = NULL,
-        .p_param    = NULL,
-        .p_handle   = NULL,
-        .stack_size = (ZE_DEFAULT_STACK_SIZE_BYTE >> 1U),
-        .priority   = ZE_SRV_PRIO_NORMAL,
-        .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
-        .name       = "Location",
-    },
-    {
-        .p_srv      = ZE_Thread_SOMEIP,
+        .p_srv      = ZE_SRV_SOMEIP_ENTRY,
         .p_param    = NULL,
         .p_handle   = NULL,
         .stack_size = ZE_DEFAULT_STACK_SIZE_BYTE,
         .priority   = ZE_SRV_PRIO_BACKGROUND,
         .core_id    = ZE_SRV_CORE_1,
-        .stat       = ZE_SRV_DISABLED,
+        .stat       = ZE_SRV_SOMEIP_STAT,
         .name       = "SOME-IP",
     },
 };

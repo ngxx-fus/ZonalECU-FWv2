@@ -36,6 +36,8 @@ This document records technical issues diagnosed across the project, root causes
 | **026** | Formatting | Mixed `typedef` and `#define` alias blocks had staggered columns in `Service.h` | `align_all_typedefs` and `align_all_macros` operated in isolation, collapsing single-line typedefs and calculating independent column widths. | Implemented `align_all_alias_blocks()` in `format_rules.py` to cross-align mixed typedef and define blocks to uniform type, name, and comment columns. |
 | **027** | Macro / Hardware Abstraction | Compilation error `expected identifier before 'const'` in `GPIO.in` | `#define in const` in `Macros.h` collided with ESP-IDF `gpio_dev_t.in` struct member. | Use direct hardware register read macros (`REG_READ(GPIO_IN_REG)`) for peripheral registers rather than identifiers that collide with language parameter macros. |
 | **028** | SPI Driver / Hardware | W5500 `VERSIONR` read `0x00` or only first SPI transfer succeeded | `SPI.c` left `doutdin = 0` (half-duplex) and never cleared sticky `dma_int_raw.trans_done` before starting transfers. | Call `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)`. |
+| **029** | Tooling / SocketCAN | `candump` exited with `SIOCGIFINDEX: No such device` on unplug & no `python-can` / HW auto-baud | CLI `candump` exits when device disappears or is not yet plugged; `gs_usb` lacks HW auto-baudrate when DOWN. | Use native Python `socket.AF_CAN` with `/sys/class/net` (`ARPHRD_CAN=280`) polling, `IFF_UP` checks, and `listen-only` bitrate probing. |
+| **030** | Formatting | `align_all_macros()` 4-space alignment overwritten back to 1-space on pure `#define` blocks | `align_all_alias_blocks()` matched `(has_t and has_d) or len(valid) > 2`, re-aligning pure `#define` blocks. | Restrict `align_all_alias_blocks()` to mixed `typedef`/`#define` blocks (`if has_t and has_d:`). |
 
 ---
 
@@ -721,6 +723,37 @@ This document records technical issues diagnosed across the project, root causes
   - Added `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)` in both `prv_spi_transfer_chunk()` and `prv_spi_transfer_dma()`.
 - **Key Lesson & Prevention Rule**:
   - Always clear sticky LL interrupt status flags (`spi_ll_clear_int_stat`) before polling `spi_ll_usr_is_done`, and explicitly configure `spi_ll_set_half_duplex` per transfer direction.
+
+---
+
+### [ENTRY-029] SocketCAN Hotplug Disconnect (`SIOCGIFINDEX`) & Software Auto-Baudrate Probing
+- **Date**: 2026-12-06
+- **Component**: `FW-Common/scripts/can_classic_analyzer.py`
+- **Symptom**:
+  - `candump` failed with `SIOCGIFINDEX: No such device` when `can0` was not yet plugged in and exited on USB-CAN unplug/replug; `python-can` was also not installed in the host Python environment.
+  - When `can0` (`gs_usb`) is `DOWN`, Linux SocketCAN provides no hardware auto-baudrate detection.
+- **Root Cause**:
+  1. `candump` resolves the interface index once at startup (`SIOCGIFINDEX`) and terminates if the device is absent or removed.
+  2. SocketCAN adapters (`gs_usb`) require explicit `ip link set <iface> up type can bitrate <bps>` from userspace; without active bus traffic, baudrate cannot be inferred.
+- **Fix Applied**:
+  - Implemented `can_classic_analyzer.py` using Python's built-in `socket.AF_CAN` (zero external dependencies) with `/sys/class/net` (`ARPHRD_CAN = 280`) auto-discovery, `IFF_UP` timeout monitoring, `CAN_RAW_ERR_FILTER` decoding, and automatic reconnect loops.
+  - Added `--bitrate auto` software probing that tests standard bitrates in `listen-only on` mode (preventing bus disruption with wrong ACK/Error frames) and reads prior kernel `bittiming.bitrate` via `ip -details -json link show`.
+- **Key Lesson & Prevention Rule**:
+  - For resilient Linux CAN tooling, prefer native `socket.AF_CAN` + sysfs polling over wrapping `candump`, and always probe unknown CAN baudrates in `listen-only on` mode so the analyzer never corrupts an active bus.
+
+---
+
+### [ENTRY-030] `align_all_alias_blocks()` Overwriting Pure `#define` Alignment in `format_rules.py`
+- **Date**: 2026-12-06
+- **Component**: `.github/scripts/format_rules.py` (`align_all_alias_blocks`)
+- **Symptom**:
+  - Raising single-line `#define` minimum value spacing to 4 spaces in `align_macro_definitions_in_section()` had no effect on pure `#define` blocks of 3+ lines (e.g., `FW-Common/conf/FW-Config.h`), which collapsed back to 1 space.
+- **Root Cause**:
+  - `align_all_alias_blocks()` runs after `align_all_macros()` and used `if (has_t and has_d) or len(valid) > 2:`, causing it to match pure `#define` blocks (`has_t == False`) and re-align them with 1-space padding.
+- **Fix Applied**:
+  - Changed the condition in `align_all_alias_blocks()` to `if has_t and has_d:` so it only formats mixed `typedef`/`#define` alias blocks while leaving pure `#define` blocks to `align_all_macros()`.
+- **Key Lesson & Prevention Rule**:
+  - Keep post-processing passes strictly scoped to their intended syntax (`has_t and has_d` for mixed alias blocks) so later passes do not silently undo earlier alignment passes.
 
 
 

@@ -1,6 +1,6 @@
 # ==============================================================================
-# Component: Common
-# Contains shared definitions: Error codes, Macros, Atomic types, Shared APIs
+# Component: ESP-TWAI
+# Bare-metal TWAI (CAN 2.0A / 2.0B) driver over ESP-IDF LL (twai_ll)
 # ==============================================================================
 
 # 1. Collect all C source files in this component
@@ -19,7 +19,7 @@ foreach(header ${component_headers})
     list(APPEND component_include_dirs ${header_dir})
 endforeach()
 
-# Append parent directory (comp/) so consumers can use: #include "Common/xxx.h"
+# Append parent directories so consumers can include via "Comm/ESP-TWAI/..." or "ESP-TWAI/..."
 list(APPEND component_include_dirs "${CMAKE_CURRENT_LIST_DIR}/.." "${CMAKE_CURRENT_LIST_DIR}/../..")
 
 if(component_include_dirs)
@@ -29,9 +29,9 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'ESP-TWAI' component with ESP-IDF
 idf_component_register(
-    SRCS ${component_srcs}
+    SRCS         ${component_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    REQUIRES     Common esp_system log esp_rom soc hal esp_hw_support esp_driver_gpio esp_hal_twai
 )

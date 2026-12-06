@@ -26,16 +26,16 @@ ZE_HEADER
 
 /* This macro is used to reconfigure the system configuration.
  * Indicate that this build is ESP32-S3 */
-#define __ESP32_S3__           VALID
+#define __ESP32_S3__              VALID
 
 /* Import project config */
 #include "../../../../FW-Common/conf/FW-Config.h"
 
-#define ZE_PSRAM_EN            (1U)
-#define ZE_BUS_WIDTH           (32U)
-#define ZE_LOG_EN              (1U)
-#define ZE_LOG_LEVEL           (1U)
-#define ZE_MUTEX_NO_TIMEOUT_EN (1U)
+#define ZE_PSRAM_EN               (1U)
+#define ZE_BUS_WIDTH              (32U)
+#define ZE_LOG_EN                 (1U)
+#define ZE_LOG_LEVEL              (1U)
+#define ZE_MUTEX_NO_TIMEOUT_EN    (1U)
 
 /* FOOTERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
