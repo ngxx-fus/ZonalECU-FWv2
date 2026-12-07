@@ -328,6 +328,14 @@ def find_usb_dev_node(iface: str) -> tuple[Path, Path] | None:
     return None
 
 
+def _read_channel_token(iface_dir: Path) -> str:
+    """Return combined dev_port:dev_id token so multi-channel gs_usb adapters are distinct."""
+    port = (iface_dir / "dev_port").read_text(encoding="utf-8").strip()
+    dev_id_file = iface_dir / "dev_id"
+    dev_id = dev_id_file.read_text(encoding="utf-8").strip() if dev_id_file.exists() else ""
+    return f"{port}:{dev_id}"
+
+
 def get_usb_adapter_identity(iface: str) -> UsbAdapterIdentity | None:
     """Identify a USB CAN channel without relying on its network interface name."""
     info = find_usb_dev_node(iface)
@@ -337,19 +345,33 @@ def get_usb_adapter_identity(iface: str) -> UsbAdapterIdentity | None:
     iface_path = SYS_CLASS_NET / iface
     try:
         device = (iface_path / "device").resolve(strict=True)
-        port = (iface_path / "dev_port").read_text().strip()
-        vendor = (usb_dir / "idVendor").read_text().strip()
-        product = (usb_dir / "idProduct").read_text().strip()
+        port = _read_channel_token(iface_path)
+        vendor = (usb_dir / "idVendor").read_text(encoding="utf-8").strip()
+        product = (usb_dir / "idProduct").read_text(encoding="utf-8").strip()
         serial_file = usb_dir / "serial"
-        serial = serial_file.read_text().strip() if serial_file.exists() else ""
-        # Some multi-channel drivers do not assign unique dev_port values.
+        serial = serial_file.read_text(encoding="utf-8").strip() if serial_file.exists() else ""
+        # Ensure channel token is unique among sibling netdevs on the same USB interface.
         for peer in (device / "net").iterdir():
-            if peer.name != iface and (peer / "dev_port").read_text().strip() == port:
+            if peer.name != iface and _read_channel_token(peer) == port:
                 return None
     except OSError:
         return None
     # Without a serial, only reuse the rate if USB kept the same device address.
     return device, port, vendor, product, f"serial:{serial}" if serial else str(usb_node)
+
+
+def has_active_sibling_channel(iface: str, sys_usb_dir: Path) -> str | None:
+    """Return sibling CAN interface name if another channel on the same USB adapter is UP."""
+    if not SYS_CLASS_NET.exists():
+        return None
+    for entry in SYS_CLASS_NET.iterdir():
+        other = entry.name
+        if other == iface or not is_can_netdev(entry):
+            continue
+        other_info = find_usb_dev_node(other)
+        if other_info is not None and other_info[1] == sys_usb_dir and is_iface_up(other):
+            return other
+    return None
 
 
 def reset_usb_device(iface: str, colors: Colors) -> bool:
@@ -358,6 +380,15 @@ def reset_usb_device(iface: str, colors: Colors) -> bool:
     if info is None:
         return False
     usb_node, sys_usb_dir = info
+
+    active_sibling = has_active_sibling_channel(iface, sys_usb_dir)
+    if active_sibling is not None:
+        print(
+            colors.warn(
+                f"[{now_str()}] [USB RESET] Skipped for '{iface}': sibling channel '{active_sibling}' is active."
+            )
+        )
+        return False
 
     # Disable USB autosuspend if writable to prevent future RX URB stalls.
     power_ctrl = sys_usb_dir / "power" / "control"
@@ -900,8 +931,11 @@ def main() -> int:
                             )
                         )
                         signal_warned = True
-                        if not args.filters and reset_usb_device(iface, colors):
-                            if recovery_key is not None and effective_bitrate is not None:
+                        can_restore = (args.bitrate is not None) or (
+                            recovery_key is not None and effective_bitrate is not None
+                        )
+                        if not args.filters and can_restore and reset_usb_device(iface, colors):
+                            if args.bitrate is None and recovery_key is not None and effective_bitrate is not None:
                                 fallback_bitrates[recovery_key] = effective_bitrate
                             raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
