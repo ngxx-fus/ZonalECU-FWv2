@@ -153,10 +153,13 @@ typedef struct st_ze_w5500_ctrl {
  *  @retval  ZE_W5500_ERR_BUF_SIZE Socket buffer sizes invalid */
 ze_err_t ZE_W5500_Open(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in ze_w5500_cfg_t ro_ptr p_cfg);
 
-/** @brief   Disable INTn, close all sockets, hold RSTn low, close SPI, release the 2 GPIO pins
+/** @brief   Detach the INTn ISR, mask the chip interrupts, close all sockets, hold RSTn low, close SPI
+ *  @details Every step runs even if one fails, and the driver ends CLOSED so Open can retry. RSTn stays driven LOW
+ *           (the pin has an internal pull-up: releasing it would start the chip again), INTn stays an input.
  *  @param   p_ctrl Control block
  *  @retval  ZE_OK             Closed
- *  @retval  ZE_ERR_NOT_OPENED p_ctrl is not opened */
+ *  @retval  ZE_ERR_NOT_OPENED p_ctrl is not opened
+ *  @retval  other             First error of a step (the driver is closed anyway) */
 ze_err_t ZE_W5500_Close(inout ze_w5500_ctrl_t rw_ptr p_ctrl);
 
 /** @brief   Read VERSIONR, PHYCFGR, IR and SIR over SPI
@@ -212,10 +215,11 @@ ze_err_t ZE_W5500_UDPClose(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_
  *  @param   dst_port Destination port in host order
  *  @param   p_data   Payload, DMA capable (see ZE_SPI_BytesWrite)
  *  @param   len      1..ZE_W5500_UDP_MAX_SIZE, and <= socket TX buffer size
- *  @retval  ZE_OK               SEND_OK
- *  @retval  ZE_W5500_ERR_LINK   PHY link down, nothing sent
- *  @retval  ZE_ERR_INVALID_SIZE len out of range
- *  @retval  ZE_ERR_TIMEOUT      Sn_IR.TIMEOUT (ARP to p_dst_ip failed) or no free TX space */
+ *  @retval  ZE_OK                SEND_OK
+ *  @retval  ZE_W5500_ERR_LINK    PHY link down, nothing sent
+ *  @retval  ZE_ERR_INVALID_SIZE  len out of range
+ *  @retval  ZE_ERR_INVALID_STATE Socket not opened in UDP mode (Sn_SR != SOCK_UDP)
+ *  @retval  ZE_ERR_TIMEOUT       Sn_IR.TIMEOUT (ARP to p_dst_ip failed) or no free TX space */
 ze_err_t ZE_W5500_UDPSendTo(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, in uint8_t ro_ptr p_dst_ip,
                             in uint16_t dst_port, in void ro_ptr p_data, in ze_size_t len);
 
@@ -227,8 +231,9 @@ ze_err_t ZE_W5500_UDPSendTo(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock
  *  @param   p_buf      Payload destination, DMA capable (see ZE_SPI_BytesRead)
  *  @param   buf_size   Size of p_buf
  *  @param   p_len      Payload length; 0 = no datagram waiting
- *  @retval  ZE_OK               p_len valid (may be 0)
- *  @retval  ZE_ERR_INVALID_SIZE Datagram longer than buf_size: it is dropped (Sn_RX_RD still moved past it) */
+ *  @retval  ZE_OK                p_len valid (may be 0)
+ *  @retval  ZE_ERR_INVALID_SIZE  Datagram longer than buf_size: it is dropped (Sn_RX_RD still moved past it)
+ *  @retval  ZE_ERR_INVALID_STATE RX buffer content inconsistent: close and reopen the socket */
 ze_err_t ZE_W5500_UDPRecvFrom(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, out uint8_t rw_ptr p_src_ip,
                               out uint16_t rw_ptr p_src_port, out void rw_ptr p_buf, in ze_size_t buf_size,
                               out ze_size_t rw_ptr p_len);
