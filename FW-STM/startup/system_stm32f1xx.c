@@ -100,7 +100,7 @@ void SystemInit(void) {
     }
 
     /* If HSE failed, the reset clock source is the internal 8 MHz HSI. */
-    SystemCoreClockUpdate();
+   SystemCoreClockUpdate();
     g_stm_sysclk_hz = SystemCoreClock;
     g_stm_apb1_hz = SystemCoreClock >> APBPrescTable[(RCC->CFGR & RCC_CFGR_PPRE1) >> RCC_CFGR_PPRE1_Pos];
 
