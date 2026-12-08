@@ -12,6 +12,12 @@
 #include "esp_private/startup_internal.h"
 #include "Comm/ESP-Logger/SysLog.h"
 #include "App/ZE-Services/Startup.h"
+#include "W5500_Test.h"
+
+/* MACROS ************************************************************************************************************************
+ ********************************************************************************************************************************/
+
+#define MAIN_W5500_TEST_EN (1U) /* 1 = run the W5500 bring-up test (W5500_Test.c) instead of the RTOS services */
 
 /* PRIVATE FUNCTIONS *************************************************************************************************************
  ********************************************************************************************************************************/
@@ -46,6 +52,15 @@ ESP_SYSTEM_INIT_FN(ze_baremetal_init, SECONDARY, BIT(0), 999) {
 /** @brief  Application main entry point */
 void app_main(void) {
     ze_err_t err;
+
+#if (MAIN_W5500_TEST_EN == 1U)
+    err = ZE_W5500_TestStart();
+    if (ZE_OK != err) {
+        ZE_LOGE("W5500 test task not created (err %d)", err);
+    }
+
+    vTaskDelete(NULL);
+#endif
 
    ZE_LOGI("CALL: ZE_RTOS_Start()");
     err = ZE_RTOS_Start();
