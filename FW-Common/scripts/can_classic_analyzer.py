@@ -894,6 +894,7 @@ def main() -> int:
         waiting_logged = False
 
         last_rx_time = time.monotonic()
+        last_reset_attempt = 0.0
         last_tx_time = 0.0
         sent_initial = False
         signal_warned = False
@@ -918,26 +919,33 @@ def main() -> int:
                 except socket.timeout:
                     if not is_iface_up(iface):
                         raise OSError(errno.ENETDOWN, f"Interface '{iface}' went down or unplugged")
+                    now_mono = time.monotonic()
                     if (
                         args.signal_timeout is not None
-                        and not signal_warned
-                        and (time.monotonic() - last_rx_time) >= args.signal_timeout
+                        and (now_mono - last_rx_time) >= args.signal_timeout
                     ):
-                        print(
-                            colors.warn(
-                                f"[{now_str()}] [NO TRAFFIC] No "
-                                f"{'matching ' if args.filters else ''}frames on '{iface}' "
-                                f"for {args.signal_timeout:.1f}s"
+                        if not signal_warned:
+                            print(
+                                colors.warn(
+                                    f"[{now_str()}] [NO TRAFFIC] No "
+                                    f"{'matching ' if args.filters else ''}frames on '{iface}' "
+                                    f"for {args.signal_timeout:.1f}s"
+                                )
                             )
-                        )
-                        signal_warned = True
+                            signal_warned = True
                         can_restore = (args.bitrate is not None) or (
                             recovery_key is not None and effective_bitrate is not None
                         )
-                        if not args.filters and can_restore and reset_usb_device(iface, colors):
-                            if args.bitrate is None and recovery_key is not None and effective_bitrate is not None:
-                                fallback_bitrates[recovery_key] = effective_bitrate
-                            raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
+                        if (
+                            not args.filters
+                            and can_restore
+                            and (now_mono - last_reset_attempt) >= args.signal_timeout
+                        ):
+                            last_reset_attempt = now_mono
+                            if reset_usb_device(iface, colors):
+                                if args.bitrate is None and recovery_key is not None and effective_bitrate is not None:
+                                    fallback_bitrates[recovery_key] = effective_bitrate
+                                raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
 
                 if not frame:
@@ -947,6 +955,7 @@ def main() -> int:
                     continue
 
                 last_rx_time = time.monotonic()
+                last_reset_attempt = last_rx_time
                 signal_warned = False
                 line, is_err = format_rx_frame(iface, frame, colors)
                 if line is None:
