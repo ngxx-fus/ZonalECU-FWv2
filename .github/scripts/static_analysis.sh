@@ -46,9 +46,11 @@ if [ ! -f "FW-ESP/build/compile_commands.json" ]; then
     fi
 fi
 
-# Discover all project C source files across FW-Common, FW-ESP, and FW-STM (excluding .template and build)
+# Discover all project C/H files (Phase 1) and C source files (Phase 2), excluding .template, build, Drivers
 # shellcheck disable=SC2207
-FILES=($(find FW-Common FW-ESP FW-STM -name "*.c" ! -path "*/.template/*" ! -path "*/build/*" | sort))
+FILES=($(find FW-Common FW-ESP FW-STM \( -name "*.c" -o -name "*.h" \) ! -path "*/.template/*" ! -path "*/build/*" ! -path "*/Drivers/*" | sort))
+# shellcheck disable=SC2207
+C_FILES=($(find FW-Common FW-ESP FW-STM -name "*.c" ! -path "*/.template/*" ! -path "*/build/*" ! -path "*/Drivers/*" | sort))
 TOTAL_FILES=${#FILES[@]}
 
 echo "Scanning files for static analysis (${TOTAL_FILES} files):"
@@ -69,4 +71,8 @@ python3 "${SCRIPT_DIR}/clangd_check.py" "${PROJECT_ROOT}" "${FILES[@]}"
 # Phase 2: Run Target Compiler Strict Semantic & Dead-Code Checks (-Werror=unused-*)
 echo ""
 echo ">>> [Phase 2/2] Running Target Compiler Strict Semantic & Warning Check..."
-python3 "${SCRIPT_DIR}/compiler_check.py" "FW-ESP/build/compile_commands.json" "${FILES[@]}"
+DB_LIST="FW-ESP/build/compile_commands.json"
+if [ -f "FW-STM/build/compile_commands.json" ]; then
+    DB_LIST="${DB_LIST},FW-STM/build/compile_commands.json"
+fi
+python3 "${SCRIPT_DIR}/compiler_check.py" "${DB_LIST}" "${C_FILES[@]}"

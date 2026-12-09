@@ -82,14 +82,17 @@ ze_err_t ZE_CAN_TestHello(void) {
     return ZE_SUCCESS;
 }
 
-/** @brief   FreeRTOS task entry for Classic CAN service (sends "Hello!" every 1s) */
+/** @brief   FreeRTOS task entry for Classic CAN service (listens & ACKs bus frames without periodic TX spam) */
 void ZE_Thread_CAN(void *p_pv_parameters) {
     (void)p_pv_parameters;
     ze_twai_frame_t rx_msg = {0};
+    ze_err_t err = ZE_TWAI_Open(&s_can_ctrl, &s_can_conf);
+
+    if ((ZE_SUCCESS != err) && (ZE_ERR_ALREADY_OPENED != err)) {
+       ZE_LOGE("TWAI Open failed: %s (%d)", ZE_ErrToStr(err), err);
+    }
 
     for (;;) {
-        (void)ZE_CAN_TestHello();
-
         while (ZE_SUCCESS == ZE_TWAI_FrameReceive(&s_can_ctrl, &rx_msg)) {
             static const char s_hex_lut[] = "0123456789ABCDEF";
             uint8_t dlc = (rx_msg.dlc <= ZE_TWAI_CLASSIC_MAX_DLC) ? rx_msg.dlc : ZE_TWAI_CLASSIC_MAX_DLC;
@@ -111,7 +114,7 @@ void ZE_Thread_CAN(void *p_pv_parameters) {
                     ascii_buf);
         }
 
-       ZE_RTOS_TaskSleep(ZE_CAN_TEST_PERIOD_MS);
+       ZE_RTOS_TaskSleep(100U);
     }
 }
 

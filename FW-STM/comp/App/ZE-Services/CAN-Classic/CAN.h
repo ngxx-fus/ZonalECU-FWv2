@@ -21,6 +21,54 @@
 
 ZE_HEADER
 
+/* MACROS ************************************************************************************************************************
+ ********************************************************************************************************************************/
+
+#define ZE_CAN_REACT_TIME_MS          (250U)
+#define ZE_CAN_REACT_TIME_DELTA_MS    (50U)
+
+/* DEFINITIONS *******************************************************************************************************************
+ ********************************************************************************************************************************/
+
+/** @brief 32-bit Classic CAN identifier (SocketCAN-compatible bit layout) */
+typedef union ze_can_id_u {
+    uint32_t raw;
+    struct {
+        uint32_t ext : 18;        /*!< Bits [17:0]: Extended ID */
+        uint32_t std : 11;        /*!< Bits [28:18]: Standard / Base ID */
+        uint32_t reserved : 2;    /*!< Bits [30:29]: Reserved / RTR / ERR */
+        uint32_t is_extended : 1; /*!< Bit  [31]: 1 = Extended (EFF), 0 = Standard */
+    } bits;
+} ze_can_id_t;
+
+/** @brief Classic CAN Data Length Code (0..8 bytes) */
+typedef enum ze_can_dlc_e {
+    ZE_DLC_0       = 0x0U,
+    ZE_DLC_1       = 0x1U,
+    ZE_DLC_2       = 0x2U,
+    ZE_DLC_3       = 0x3U,
+    ZE_DLC_4       = 0x4U,
+    ZE_DLC_5       = 0x5U,
+    ZE_DLC_6       = 0x6U,
+    ZE_DLC_7       = 0x7U,
+    ZE_DLC_8       = 0x8U,
+    ZE_DLC_INVALID = 0xFU,
+} ze_can_dlc_t;
+
+/** @brief 8-byte Classic CAN payload view */
+typedef union ze_can_payload_u {
+    uint8_t  byte  [8];
+    uint16_t hword [4];
+    uint32_t word  [2];
+} ze_can_payload_t;
+
+/** @brief Classic CAN service message */
+typedef struct ze_can_st {
+    ze_can_id_t      id;
+    ze_can_dlc_t     dlc;
+    ze_can_payload_t payload;
+} ze_can_t;
+
 /* SHARED FUNCTIONS **************************************************************************************************************
  ********************************************************************************************************************************/
 

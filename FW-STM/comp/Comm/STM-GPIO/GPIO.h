@@ -37,6 +37,7 @@ typedef enum ze_stm_gpio_mode_e {
     ZE_GPIO_MODE_INPUT_PU_PD   = 0x8U, /*!< Input with pull-up / pull-down */
     ZE_GPIO_MODE_OUTPUT_PP_2M  = 0x2U, /*!< General-purpose output push-pull 2 MHz */
     ZE_GPIO_MODE_OUTPUT_PP_50M = 0x3U, /*!< General-purpose output push-pull 50 MHz */
+    ZE_GPIO_MODE_AF_PP_2M      = 0xAU, /*!< Alternate function output push-pull 2 MHz */
 } ze_stm_gpio_mode_t;
 
 /* SHARED FUNCTIONS **************************************************************************************************************

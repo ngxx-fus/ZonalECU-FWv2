@@ -2,7 +2,9 @@
 
 0x2978 : main/main.c
 0xc85f : comp/App/ZE-Services/CAN-Classic/CAN.c
+0x4cef : comp/Comm/Lights/Lights.c
 0x4bef : comp/Comm/STM-CAN/CAN_Drv.c
 0xc2c5 : comp/Comm/STM-GPIO/GPIO.c
+0xb301 : comp/Comm/STM-Timer/Timer.c
 0xaeaa : comp/Comm/STM-UART/UART.c
 0xf7dd : comp/Common/Error/Error.c
