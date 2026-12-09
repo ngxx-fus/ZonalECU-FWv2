@@ -18,6 +18,11 @@
  *      7     SOME/IP init + subscribe CCU  initial field NOTIFICATION sent       receive 0x8001 on UDP 30501
  *      loop  UDPRecvFrom -> ServerProcess  REQUEST answered (RESPONSE / ERROR)   send REQUEST to .30:30501
  *      loop  EventMainFunction             event 0x8002 every 2000 ms            receive 0x8002 on UDP 30501
+ *      8     UDPOpenMulticast + UDPOpen    socket 1 = group 224.244.224.245:30490 (unicast blocked),
+ *                                          socket 2 = unicast :30490 (same port)
+ *      loop  UDPSendTo group (socket 1)    "ZECU MC #n" every 1000 ms, no ARP     receive on the group (mc_test.py)
+ *      loop  UDPRecvFrom socket 1 / 2      each datagram logged with its socket  send to the group and to .30:30490
+ *                                          socket 2 echoes back by unicast
  *      @endverbatim
  *      Light service (Service ID 0x1001, interface version 1, same as the loopback demo):
  *      @verbatim
@@ -65,6 +70,13 @@
 #define TEST_HEX_MAX           (32U)    /* Bytes printed per message */
 #define TEST_HEX_CHARS         (3U)     /* "xx " per printed byte */
 #define TEST_US_PER_MS         (1000)
+
+#define MC_SOCK                (1U)     /* Multicast socket: group datagrams only (UCASTB) */
+#define UC_SOCK                (2U)     /* Unicast socket on the same port */
+#define MC_PORT                (30490U) /* SD_PORT, PRS_SOMEIPSD Table 6.1 */
+#define MC_PERIOD_MS           (1000U)  /* One group datagram per second */
+#define MC_TEXT_MAX            (48)     /* Characters of a payload printed in the log */
+#define MC_TX_SIZE             (64U)
 
 #define DEMO_SERVICE_ID        (0x1001U)
 #define DEMO_INTERFACE_VERSION (1U)
@@ -197,6 +209,15 @@ static someip_subscriber_t s_subscribers[DEMO_SUB_LEN];
 static someip_server_t s_server;
 static someip_publisher_t s_publisher;
 static demo_app_t s_app = {.distance_mm = DEMO_DISTANCE_BASE_MM, .brightness = 0U, .is_brightness_changed = false};
+
+/** @brief SD multicast group (SD_MULTICAST_IP is project configuration, this value is the common choice) */
+static const uint8_t s_mc_group[ZE_W5500_IPV4_SIZE] = {224U, 244U, 224U, 245U};
+
+static uint8_t s_mc_tx[MC_TX_SIZE] __attribute__((aligned(4)));
+static bool s_is_mc_ready = false;  /* Socket 1 opened */
+static bool s_is_uc_ready = false;  /* Socket 2 opened */
+static uint32_t s_mc_count = 0U;    /* Group datagrams sent */
+static uint32_t s_mc_last_ms = 0U;  /* Time of the last group datagram */
 
 /* PRIVATE FUNCTIONS *************************************************************************************************************
  ********************************************************************************************************************************/
@@ -608,6 +629,92 @@ static void prv_rx_poll(void) {
     } while ((ZE_OK == err) && (0U != len));
 }
 
+/** @brief   Step 8: open the multicast socket and the unicast socket on the same port
+ *  @details A failure only disables that socket in the loop: the SOME/IP test keeps running. */
+static void prv_test_mcast(void) {
+    ze_err_t err = ZE_W5500_UDPOpenMulticast(&s_eth, MC_SOCK, MC_PORT, s_mc_group, 1U);
+
+    s_is_mc_ready = (ZE_OK == prv_step_log("8a. UDPOpenMulticast (socket 1, UCASTB)", err));
+
+    /* Group socket ready: the chip has sent the IGMP Join */
+    if (s_is_mc_ready) {
+        ZE_LOGI("   socket %u joined %u.%u.%u.%u:%u, MAC 01:00:5E:%02X:%02X:%02X", MC_SOCK, s_mc_group[0], s_mc_group[1],
+                s_mc_group[2], s_mc_group[3], MC_PORT, (unsigned int)(s_mc_group[1] & 0x7FU), s_mc_group[2], s_mc_group[3]);
+    }
+
+    /* Same port as socket 1: does the W5500 accept it? */
+    err = ZE_W5500_UDPOpen(&s_eth, UC_SOCK, MC_PORT);
+    s_is_uc_ready = (ZE_OK == prv_step_log("8b. UDPOpen (socket 2, same port 30490)", err));
+
+    /* Unicast socket ready */
+    if (s_is_uc_ready) {
+        ZE_LOGI("   socket %u listens on 192.168.1.30:%u", UC_SOCK, MC_PORT);
+    }
+}
+
+/** @brief   Send "ZECU MC #n" to the group every MC_PERIOD_MS, log the SEND time (no ARP = well under 1 ms)
+ *  @param   now_ms Current time in milliseconds */
+static void prv_mc_send(in uint32_t now_ms) {
+    int64_t start_us = 0;
+    int text_len = 0;
+    ze_err_t err = ZE_OK;
+
+    /* Socket missing, or not yet time */
+    if ((!s_is_mc_ready) || ((now_ms - s_mc_last_ms) < MC_PERIOD_MS)) {
+        /* Nothing to do */
+        return;
+    }
+
+    s_mc_last_ms = now_ms;
+    ++s_mc_count;
+    text_len = snprintf((char *)s_mc_tx, sizeof(s_mc_tx), "ZECU MC #%lu", (unsigned long)s_mc_count);
+    start_us = esp_timer_get_time();
+    err = ZE_W5500_UDPSendTo(&s_eth, MC_SOCK, s_mc_group, MC_PORT, s_mc_tx, (ze_size_t)text_len);
+
+    /* SEND_OK or the reason it failed (TIMEOUT here would mean the chip tried ARP) */
+    if (ZE_OK == err) {
+        ZE_LOGI("[MC sock%u] -> %u.%u.%u.%u:%u \"%s\" (%lld us)", MC_SOCK, s_mc_group[0], s_mc_group[1], s_mc_group[2],
+                s_mc_group[3], MC_PORT, (char *)s_mc_tx, (long long)(esp_timer_get_time() - start_us));
+    } else {
+        ZE_LOGE("[MC sock%u] -> group failed 0x%X %s (%lld us)", MC_SOCK, (unsigned int)err, prv_err_str(err),
+                (long long)(esp_timer_get_time() - start_us));
+    }
+}
+
+/** @brief   Log every datagram waiting in one socket; on the unicast socket echo it back to the sender
+ *  @param   sock_idx MC_SOCK or UC_SOCK
+ *  @param   p_tag    "MC" or "UC", printed in the log */
+static void prv_mc_poll(in uint8_t sock_idx, in char ro_ptr p_tag) {
+    uint8_t src_ip[ZE_W5500_IPV4_SIZE] = {0U};
+    uint16_t src_port = 0U;
+    ze_size_t len = 0U;
+    int text_len = 0;
+    ze_err_t err = ZE_OK;
+
+    do {
+        err = ZE_W5500_UDPRecvFrom(&s_eth, sock_idx, src_ip, &src_port, s_rx_buf, sizeof(s_rx_buf), &len);
+
+        /* One datagram: the socket it arrived on tells multicast from unicast */
+        if ((ZE_OK == err) && (0U != len)) {
+            ZE_LOGI("[%s sock%u] <- %u.%u.%u.%u:%u len=%u \"%.*s\"", p_tag, sock_idx, src_ip[0], src_ip[1], src_ip[2],
+                    src_ip[3], src_port, (unsigned int)len, ((int)len < MC_TEXT_MAX) ? (int)len : MC_TEXT_MAX,
+                    (char *)s_rx_buf);
+
+            /* Unicast socket: answer by unicast from port 30490, like a SubscribeAck would */
+            if (UC_SOCK == sock_idx) {
+                text_len = snprintf((char *)s_mc_tx, sizeof(s_mc_tx), "ZECU UC echo %.*s",
+                                    ((int)len < MC_TEXT_MAX) ? (int)len : MC_TEXT_MAX, (char *)s_rx_buf);
+                text_len = (text_len < (int)sizeof(s_mc_tx)) ? text_len : ((int)sizeof(s_mc_tx) - 1);
+                err = ZE_W5500_UDPSendTo(&s_eth, UC_SOCK, src_ip, src_port, s_mc_tx, (ze_size_t)text_len);
+                (void)prv_step_log("   UC echo", err);
+            }
+        } else if (ZE_OK != err) {
+            ZE_LOGE("[%s sock%u] RX -> 0x%X %s", p_tag, sock_idx, (unsigned int)err, prv_err_str(err));
+        }
+        /* Stop when empty (len = 0) or on an error */
+    } while ((ZE_OK == err) && (0U != len));
+}
+
 /** @brief   Test task: steps 1..7 once, then SOME/IP server + events forever
  *  @param   p_arg Unused */
 static void prv_test_task(void *p_arg) {
@@ -641,6 +748,8 @@ static void prv_test_task(void *p_arg) {
     ZE_LOGI("===== SOME/IP Light service 0x%04X on :%u, event 0x%04X every %u ms =====", DEMO_SERVICE_ID, TEST_SOMEIP_PORT,
             DEMO_EVENT_DISTANCE, DEMO_DISTANCE_CYCLE_MS);
 
+    prv_test_mcast();
+
     for (;;) {
         now_ms = (uint32_t)(esp_timer_get_time() / TEST_US_PER_MS);
 
@@ -656,6 +765,15 @@ static void prv_test_task(void *p_arg) {
         /* 3. Fake sensor (+10 mm per second), sent by the cyclic update every 2 s */
         s_app.distance_mm = (uint16_t)(DEMO_DISTANCE_BASE_MM + (DEMO_DISTANCE_STEP_MM * ((now_ms / 1000U) % DEMO_DISTANCE_STEPS)));
         (void)SOMEIP_EventMainFunction(&s_publisher, now_ms);
+
+        /* 4. Multicast test (step 8): group datagram every second, both sockets on port 30490 */
+        prv_mc_send(now_ms);
+        if (s_is_mc_ready) {
+            prv_mc_poll(MC_SOCK, "MC");
+        }
+        if (s_is_uc_ready) {
+            prv_mc_poll(UC_SOCK, "UC");
+        }
 
         vTaskDelay(pdMS_TO_TICKS(TEST_LOOP_MS));
     }

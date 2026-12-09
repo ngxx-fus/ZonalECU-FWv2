@@ -50,6 +50,8 @@ ZE_HEADER
 #define ZE_W5500_PLL_CLK_HZ      (150000000U)    /*!< Internal PLL_CLK, base of INTLEVEL */
 #define ZE_W5500_UDP_HDR_SIZE    (8U)            /*!< RX buffer header per UDP packet: IP (4) + port (2) + length (2) */
 #define ZE_W5500_UDP_MAX_SIZE    (1472U)         /*!< Largest UDP payload in one 1500-byte Ethernet frame (no IP fragment) */
+#define ZE_W5500_MCAST_IP_MIN    (224U)          /*!< First byte of an IPv4 multicast group: 224..239 (RFC 5771) */
+#define ZE_W5500_MCAST_IP_MAX    (239U)
 
 #ifndef ZE_W5500_CMD_TIMEOUT_US
     #define ZE_W5500_CMD_TIMEOUT_US  (1000U)         /*!< Wait for Sn_CR == 0 (command accepted) and Sn_SR change */
@@ -201,6 +203,23 @@ ze_err_t ZE_W5500_IPv4UDPPortGet(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t
  *  @param   port     Source port in host order
  *  @retval  ZE_OK on success, ZE_W5500_ERR_SOCK, ZE_ERR_TIMEOUT (Sn_SR never became SOCK_UDP), or error code */
 ze_err_t ZE_W5500_UDPOpen(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, in uint16_t port);
+
+/** @brief   Open one socket in UDP multicast mode and join a group (IGMPv2)
+ *  @details Sn_DIPR / Sn_DPORT = group, Sn_DHAR = group MAC (01:00:5E + low 23 bits of the IP) are written before
+ *           OPEN (Datasheet Sn_MR.MULTI), so OPEN sends the IGMP Join. Received group datagrams are read with
+ *           ZE_W5500_UDPRecvFrom(). SEND to the group needs no ARP.
+ *  @warning Send only to group_ip / port from this socket: ZE_W5500_UDPSendTo() rewrites Sn_DIPR / Sn_DPORT, and a
+ *           unicast destination would replace the group the socket was opened with.
+ *  @param   p_ctrl             Control block
+ *  @param   sock_idx           Socket index with a non-zero buffer in cfg.sock_tx_kb / sock_rx_kb
+ *  @param   port               Source port and group port in host order (e.g. SD_PORT 30490)
+ *  @param   p_group_ip         Multicast group IPv4 224.0.0.0..239.255.255.255, network order
+ *  @param   is_unicast_blocked 1 = Sn_MR.UCASTB: only group datagrams are received, 0 = unicast to port too
+ *  @retval  ZE_OK on success
+ *  @retval  ZE_ERR_INVALID_ARG p_group_ip NULL or not multicast, or port 0
+ *  @retval  ZE_W5500_ERR_SOCK, ZE_ERR_TIMEOUT (Sn_SR never became SOCK_UDP), or error code */
+ze_err_t ZE_W5500_UDPOpenMulticast(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, in uint16_t port,
+                                   in uint8_t ro_ptr p_group_ip, in uint8_t is_unicast_blocked);
 
 /** @brief   Close one socket
  *  @param   p_ctrl   Control block

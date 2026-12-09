@@ -37,6 +37,10 @@
 #define PRV_W5500_KB_TO_BYTE     (1024U)
 #define PRV_W5500_TICK_US        (1000000U / (uint32_t)configTICK_RATE_HZ) /*!< One vTaskDelay(1) in us */
 #define PRV_W5500_STABLE_TRY_MAX (4U)        /*!< Tries to get 2 equal reads of Sn_TX_FSR / Sn_RX_RSR */
+#define PRV_W5500_MCAST_MAC0     (0x01U)     /*!< Multicast MAC = 01:00:5E + low 23 bits of the group IP (RFC 1112) */
+#define PRV_W5500_MCAST_MAC1     (0x00U)
+#define PRV_W5500_MCAST_MAC2     (0x5EU)
+#define PRV_W5500_MCAST_IP1_MSK  (0x7FU)     /*!< Bit 23 of the group IP is not mapped */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -1127,6 +1131,84 @@ ze_err_t ZE_W5500_UDPOpen(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_i
     }
 
     /* 5. Accepted is not done: the socket is usable once Sn_SR = SOCK_UDP (0x22) */
+    if (ZE_OK == err) {
+        err = prv_reg8_wait(p_ctrl, bsb, ZE_W5500_SN_SR, (uint8_t)ZE_W5500_SOCK_UDP, ZE_W5500_CMD_TIMEOUT_US);
+    }
+
+    /* First error, or ZE_OK */
+    return err;
+}
+
+ze_err_t ZE_W5500_UDPOpenMulticast(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, in uint16_t port,
+                                   in uint8_t ro_ptr p_group_ip, in uint8_t is_unicast_blocked) {
+    ze_err_t err = prv_sock_check(p_ctrl, sock_idx);
+    uint8_t bsb = 0U;
+    uint8_t mode = (uint8_t)ZE_W5500_SN_MR_UDP | (uint8_t)ZE_W5500_SN_MR_MULTI; /* MC = 0: IGMPv2 */
+    uint8_t mac[ZE_W5500_MAC_SIZE] = {0};
+
+    /* Driver or socket not usable */
+    if (ZE_OK != err) {
+        /* Report */
+        return err;
+    }
+
+    /* Port 0 is not valid, the group must be a class D address */
+    if ((0U == port) || IS_NULL(p_group_ip) || (p_group_ip[0] < ZE_W5500_MCAST_IP_MIN) ||
+        (p_group_ip[0] > ZE_W5500_MCAST_IP_MAX)) {
+        /* Reject */
+        return ZE_ERR_INVALID_ARG;
+    }
+
+    /* Only group datagrams: lets the caller tell multicast from unicast by the socket */
+    if (0U != is_unicast_blocked) {
+        mode |= (uint8_t)ZE_W5500_SN_MR_UCASTB;
+    }
+
+    /* Group MAC: 01:00:5E, then the low 23 bits of the group IP */
+    mac[0] = PRV_W5500_MCAST_MAC0;
+    mac[1] = PRV_W5500_MCAST_MAC1;
+    mac[2] = PRV_W5500_MCAST_MAC2;
+    mac[3] = (uint8_t)(p_group_ip[1] & PRV_W5500_MCAST_IP1_MSK);
+    mac[4] = p_group_ip[2];
+    mac[5] = p_group_ip[3];
+    bsb = prv_sock_bsb(sock_idx);
+
+    /* 1. OPEN only works from SOCK_CLOSED */
+    err = prv_sock_close(p_ctrl, sock_idx);
+
+    /* 2. Protocol UDP + MULTI (+ UCASTB) */
+    if (ZE_OK == err) {
+        err = prv_reg8_write(p_ctrl, bsb, ZE_W5500_SN_MR, mode);
+    }
+
+    /* 3. Source port, latched by OPEN */
+    if (ZE_OK == err) {
+        err = prv_reg16_write(p_ctrl, bsb, ZE_W5500_SN_PORT, port);
+    }
+
+    /* 4. Group IP and port before OPEN (Datasheet Sn_MR.MULTI) */
+    if (ZE_OK == err) {
+        err = prv_reg32_bytes_write(p_ctrl, bsb, ZE_W5500_SN_DIPR, p_group_ip);
+    }
+    if (ZE_OK == err) {
+        err = prv_reg16_write(p_ctrl, bsb, ZE_W5500_SN_DPORT, port);
+    }
+
+    /* 5. Group MAC: 4 bytes, then the last 2 (no 6-byte CPU-path SPI call) */
+    if (ZE_OK == err) {
+        err = prv_reg32_bytes_write(p_ctrl, bsb, ZE_W5500_SN_DHAR, &mac[0]);
+    }
+    if (ZE_OK == err) {
+        err = prv_reg16_write(p_ctrl, bsb, (uint16_t)(ZE_W5500_SN_DHAR + 4U),
+                              (uint16_t)(((uint16_t)mac[4] << 8U) | (uint16_t)mac[5]));
+    }
+
+    /* 6. OPEN: the chip sends the IGMP Join */
+    if (ZE_OK == err) {
+        err = prv_sock_cmd(p_ctrl, sock_idx, (uint8_t)ZE_W5500_SN_CR_OPEN);
+    }
+
+    /* 7. Usable once Sn_SR = SOCK_UDP (0x22) */
     if (ZE_OK == err) {
         err = prv_reg8_wait(p_ctrl, bsb, ZE_W5500_SN_SR, (uint8_t)ZE_W5500_SOCK_UDP, ZE_W5500_CMD_TIMEOUT_US);
     }
