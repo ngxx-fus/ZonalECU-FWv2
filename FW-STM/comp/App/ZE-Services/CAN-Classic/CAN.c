@@ -118,7 +118,7 @@ void ZE_CAN_ServiceStep(void) {
        ZE_UART_Print     (" DATA0=0x");
        ZE_UART_PrintHex32(rx_msg.data.u32[0]);
        ZE_UART_Print     ("\n");
-        if (rx_msg.dlc >= 4U) {
+        if ((ZE_CAN_FRAME_DATA == rx_msg.frame_type) && (rx_msg.dlc >= 4U)) {
            prv_can_apply_light_ctrl(rx_msg.data.u32[0]);
         }
     }

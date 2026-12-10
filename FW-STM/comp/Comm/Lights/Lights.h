@@ -37,7 +37,7 @@ ZE_HEADER
 #define ZE_LIGHTS_ALL_MASK       (0xFFU)        /*!< Bitmask covering PA0..PA7 */
 
 #define ZE_LIGHT_FREQ_HZ         (5U)
-#define ZE_LIGHT_BLINK_ALL_EN    (1U)           /*!< 1U: Blink all 8 LEDs (PA0..PA7) in main loop for hardware test */
+#define ZE_LIGHT_BLINK_ALL_EN    (0U)           /*!< 1U: Blink all 8 LEDs (PA0..PA7) in main loop for hardware test */
 
 #define ZE_LIGHT_ON              (0xA)
 #define ZE_LIGHT_OFF             (0x5)

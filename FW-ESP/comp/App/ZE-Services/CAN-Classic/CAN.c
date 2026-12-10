@@ -86,14 +86,26 @@ ze_err_t ZE_CAN_TestHello(void) {
 void ZE_Thread_CAN(void *p_pv_parameters) {
     (void)p_pv_parameters;
     ze_twai_frame_t rx_msg = {0};
-    ze_err_t err = ZE_TWAI_Open(&s_can_ctrl, &s_can_conf);
-
-    if ((ZE_SUCCESS != err) && (ZE_ERR_ALREADY_OPENED != err)) {
-       ZE_LOGE("TWAI Open failed: %s (%d)", ZE_ErrToStr(err), err);
-    }
+    ze_twai_info_t info = {0};
+    bool opened = false;
 
     for (;;) {
-        while (ZE_SUCCESS == ZE_TWAI_FrameReceive(&s_can_ctrl, &rx_msg)) {
+        if (!opened) {
+            ze_err_t err = ZE_TWAI_Open(&s_can_ctrl, &s_can_conf);
+            if ((ZE_SUCCESS == err) || (ZE_ERR_ALREADY_OPENED == err)) {
+                opened = true;
+            } else {
+               ZE_LOGE          ("TWAI Open failed: %s (%d)", ZE_ErrToStr(err), err);
+               ZE_RTOS_TaskSleep(ZE_CAN_TEST_PERIOD_MS);
+                continue;
+            }
+        }
+
+        if ((ZE_SUCCESS == ZE_TWAI_InfoRead(&s_can_ctrl, &info)) && (ZE_TWAI_ERR_BUS_OFF == info.err_state)) {
+            (void)ZE_TWAI_BusRecover(&s_can_ctrl);
+        }
+
+        for (uint32_t rx_idx = 0U; (rx_idx < 16U) && (ZE_SUCCESS == ZE_TWAI_FrameReceive(&s_can_ctrl, &rx_msg)); rx_idx++) {
             static const char s_hex_lut[] = "0123456789ABCDEF";
             uint8_t dlc = (rx_msg.dlc <= ZE_TWAI_CLASSIC_MAX_DLC) ? rx_msg.dlc : ZE_TWAI_CLASSIC_MAX_DLC;
             char hex_buf[(3U * ZE_TWAI_CLASSIC_MAX_DLC) + 1U] = {0};

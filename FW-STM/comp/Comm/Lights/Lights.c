@@ -53,10 +53,12 @@ static void prv_lights_blink_cb(void) {
 }
 
 static void prv_lights_apply_turn_mask(IN uint8_t turn_mask) {
+    uint32_t primask = __get_PRIMASK();
     uint8_t next = (uint8_t)(turn_mask & ZE_LIGHTS_TURN_MASK);
-    uint8_t prev = s_turn_mask;
     uint8_t off_bits = (uint8_t)(ZE_LIGHTS_TURN_MASK & ~next);
 
+   __disable_irq();
+    uint8_t prev = s_turn_mask;
     s_turn_mask = next;
     GPIOA->BSRR = (uint32_t)off_bits << 16U;
 
@@ -69,6 +71,9 @@ static void prv_lights_apply_turn_mask(IN uint8_t turn_mask) {
         (void)ZE_Timer_Start(ZE_TIM_2);
     } else if (s_turn_phase) {
         GPIOA->BSRR = (uint32_t)next;
+    }
+    if (0U == primask) {
+       __enable_irq();
     }
 }
 
