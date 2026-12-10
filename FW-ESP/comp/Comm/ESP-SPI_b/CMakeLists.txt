@@ -30,12 +30,13 @@ else()
 endif()
 
 # 3. Register the 'ESP-SPI_b' component with ESP-IDF (GDMA driver is ESP32-S3 only)
+set(active_srcs "")
 if(IDF_TARGET STREQUAL "esp32s3" AND ZE_BUILD_SPI_B)
-    idf_component_register(
-        SRCS         ${component_srcs}
-        INCLUDE_DIRS ${component_include_dirs}
-        REQUIRES     Common esp_system log esp_rom soc hal esp_hw_support esp_driver_gpio esp_hal_gpspi esp_hal_dma
-    )
-else()
-    idf_component_register()
+    set(active_srcs ${component_srcs})
 endif()
+
+idf_component_register(
+    SRCS         ${active_srcs}
+    INCLUDE_DIRS ${component_include_dirs}
+    REQUIRES     Common esp_system log esp_rom soc hal esp_hw_support esp_driver_gpio esp_hal_gpspi esp_hal_dma
+)
