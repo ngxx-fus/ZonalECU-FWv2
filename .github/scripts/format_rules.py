@@ -165,7 +165,7 @@ TYPE_DECL_PATTERN = re.compile(
 # Exception comment pattern: e.g. /*ZE_EXCEPTION(...)*/ or /* ZE_EXCEPTION(...) */
 ZE_EXCEPTION_PATTERN = re.compile(r"/\*\s*ZE_EXCEPTION\s*\((.*?)\)\s*\*/")
 
-EXCLUDE_DIRS = {"build", ".template", ".git", "doxygen_html", ".cache", "unitytest"}
+EXCLUDE_DIRS = {"build", ".template", ".git", "doxygen_html", ".cache", "unitytest", "Drivers"}
 HEADER_GUARD_REGISTRY = {}
 
 

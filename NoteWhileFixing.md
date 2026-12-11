@@ -38,6 +38,11 @@ This document records technical issues diagnosed across the project, root causes
 | **028** | SPI Driver / Hardware | W5500 `VERSIONR` read `0x00` or only first SPI transfer succeeded | `SPI.c` left `doutdin = 0` (half-duplex) and never cleared sticky `dma_int_raw.trans_done` before starting transfers. | Call `spi_ll_set_half_duplex(p_hw, !(has_tx && has_rx))` and `spi_ll_clear_int_stat(p_hw)` before `spi_ll_user_start(p_hw)`. |
 | **029** | Tooling / SocketCAN | `candump` exited with `SIOCGIFINDEX: No such device` on unplug & no `python-can` / HW auto-baud | CLI `candump` exits when device disappears or is not yet plugged; `gs_usb` lacks HW auto-baudrate when DOWN. | Use native Python `socket.AF_CAN` with `/sys/class/net` (`ARPHRD_CAN=280`) polling, `IFF_UP` checks, and `listen-only` bitrate probing. |
 | **030** | Formatting | `align_all_macros()` 4-space alignment overwritten back to 1-space on pure `#define` blocks | `align_all_alias_blocks()` matched `(has_t and has_d) or len(valid) > 2`, re-aligning pure `#define` blocks. | Restrict `align_all_alias_blocks()` to mixed `typedef`/`#define` blocks (`if has_t and has_d:`). |
+| **031** | Config / Preprocessor | `CONFIG_IDF_TARGET_ESP32*` macros in `FW-Config.h` always fell into `#else` (`0xECFFU`) | `SysConf.h` included `FW-Config.h` before `sdkconfig.h`, leaving `CONFIG_IDF_TARGET_*` undefined (0). | Include `"sdkconfig.h"` via `__has_include("sdkconfig.h")` in `SysConf.h` prior to `FW-Config.h`. |
+| **032** | Flashing / STM32 SWD | `st-flash` failed with `write_buffer_to_sram() == -1` & `openocd` rejected `idcode 0x2ba01477` | High default SWD clock dropped SRAM writes over jumper wires; Blue Pill uses clone MCU (`0x2ba01477` vs `0x1ba01477`). | Use `st-flash --freq=400` (with `BOOT0=1` if SWD is blocked) or pass `-c "set CPUTAPID 0x2ba01477"` to `openocd`. |
+| **033** | CI / ARM GCC | `fatal error: string.h: No such file or directory` in `Job 2: FW-STM Build` | `apt-get install --no-install-recommends gcc-arm-none-eabi` on Ubuntu skips `libnewlib-arm-none-eabi`. | Explicitly install `libnewlib-arm-none-eabi` alongside `gcc-arm-none-eabi` in `.github/workflows/ci.yml`. |
+| **034** | Tooling / SocketCAN | `gs_usb` stopped receiving frames (`Broken pipe` / RX URB stall) until physical USB replug | Repeated USB brownouts/disconnects wedge `gs_usb` RX URB endpoint even though `ip link` reports `UP`. | Issue `USBDEVFS_RESET` (`0x5514`) `ioctl` and set `power/control = on` in `can_classic_analyzer.py`. |
+| **035** | Security / CodeQL | `Potentially overflowing call to snprintf` (High) in `CAN.c` | Accumulating `pos += snprintf(..., sizeof(buf) - pos, ...)` can underflow `sizeof(buf) - pos` if `snprintf` returns `>=` remaining size or `< 0`. | Avoid `snprintf` accumulation loops; use bounded nibble lookup (`s_hex_lut`) or clamp `snprintf` return strictly. |
 
 ---
 
@@ -754,6 +759,80 @@ This document records technical issues diagnosed across the project, root causes
   - Changed the condition in `align_all_alias_blocks()` to `if has_t and has_d:` so it only formats mixed `typedef`/`#define` alias blocks while leaving pure `#define` blocks to `align_all_macros()`.
 - **Key Lesson & Prevention Rule**:
   - Keep post-processing passes strictly scoped to their intended syntax (`has_t and has_d` for mixed alias blocks) so later passes do not silently undo earlier alignment passes.
+
+---
+
+### [ENTRY-031] `CONFIG_IDF_TARGET_ESP32*` Evaluating to `0` in `FW-Config.h` Due to Missing `sdkconfig.h`
+- **Date**: 2026-12-07
+- **Component**: `FW-ESP/comp/Common/Base/SysConf.h` & `FW-Common/conf/FW-Config.h`
+- **Symptom**:
+  - Target-gated macros in `FW-Config.h` (`ZE_CAN_ID` resolving to `0xECFFU` instead of `0xEC0AU`/`0xEC0BU`, `PIN_W5500_*` resolving to `-1`, etc.) silently took the `#else` branch even during ESP-IDF builds.
+- **Root Cause**:
+  - `SysConf.h` included `../../../../FW-Common/conf/FW-Config.h` without including ESP-IDF's `sdkconfig.h` first. In C preprocessor `#if` expressions, undefined `CONFIG_IDF_TARGET_ESP32*` identifiers evaluate to `0`, failing `(VALID == CONFIG_IDF_TARGET_ESP32*)`.
+- **Fix Applied**:
+  - Added guarded `#if defined(__has_include)` / `#if __has_include("sdkconfig.h")` / `#include "sdkconfig.h"` in `SysConf.h` before `FW-Config.h` (preserving host unit-test builds that lack `sdkconfig.h`).
+- **Key Lesson & Prevention Rule**:
+  - Always include `sdkconfig.h` (guarded with `__has_include` for host-test portability) before any shared configuration header that branches on `CONFIG_IDF_TARGET_*`.
+
+---
+
+### [ENTRY-032] STM32F103 Blue Pill SWD Flash Quirks (`write_buffer_to_sram` & Clone `DPIDR 0x2ba01477`)
+- **Date**: 2026-12-07
+- **Component**: `FW-STM` (ST-Link V2 flashing via `st-flash` / `openocd`)
+- **Symptom**:
+  1. `st-flash --reset write` erased page 0 but failed on page 1 (`0x8000400`) with `ERROR flash_loader.c: write_buffer_to_sram() == -1`.
+  2. `openocd -f interface/stlink.cfg -f target/stm32f1x.cfg` aborted with `Warn : UNEXPECTED idcode: 0x2ba01477 / Error: expected 1 of 1: 0x1ba01477`.
+- **Root Cause**:
+  1. Default ST-Link SWD frequency was too fast for jumper-wire signal integrity during SRAM flash-loader writes.
+  2. The target Blue Pill board uses a compatible STM32F103 clone (`CS32F103` / `CKS32F103`) reporting `CPUTAPID = 0x2ba01477` instead of ST's `0x1ba01477`.
+- **Fix Applied**:
+  - Lowered SWD frequency (`st-flash --freq=400 --reset write ...`), which wrote and verified `2/2 pages` cleanly.
+  - For OpenOCD, pass `-c "set CPUTAPID 0x2ba01477"` prior to `-f target/stm32f1x.cfg`.
+- **Key Lesson & Prevention Rule**:
+  - When flashing STM32 Blue Pill boards over Dupont wires, drop SWD speed (`--freq=400`) and check `CPUTAPID` if using `openocd` on clone MCUs.
+
+---
+
+### [ENTRY-033] Ubuntu CI `gcc-arm-none-eabi` Missing `<string.h>` (`libnewlib-arm-none-eabi`)
+- **Date**: 2026-12-07
+- **Component**: `.github/workflows/ci.yml` (`Job 2: FW-STM Build`)
+- **Symptom**:
+  - `FW-STM` compiled cleanly locally, but failed on GitHub Actions (`ubuntu-latest`) with:
+    `fatal error: string.h: No such file or directory` in `FW-STM/comp/Common/Error/Error.c`.
+- **Root Cause**:
+  - On Ubuntu, `libnewlib-arm-none-eabi` is only a `Recommends` dependency of `gcc-arm-none-eabi`, so `apt-get install -y --no-install-recommends gcc-arm-none-eabi` omits newlib C headers (`<string.h>`) and `--specs=nano.specs` libraries.
+- **Fix Applied**:
+  - Added `libnewlib-arm-none-eabi` explicitly to the `apt-get install` package list in `Job 2` of `.github/workflows/ci.yml`.
+- **Key Lesson & Prevention Rule**:
+  - Always install `libnewlib-arm-none-eabi` explicitly whenever installing `gcc-arm-none-eabi` with `--no-install-recommends` in Debian/Ubuntu CI containers.
+
+---
+
+### [ENTRY-034] `gs_usb` RX URB Stall & `Broken pipe` Recovery via `USBDEVFS_RESET`
+- **Date**: 2026-12-07
+- **Component**: `FW-Common/scripts/can_classic_analyzer.py`
+- **Symptom**:
+  - After repeated USB disconnects (`RTNETLINK answers: Broken pipe`), `can0` came back `UP` (`ERROR-ACTIVE`) and could still TX, but stopped receiving RX frames until the USB cable was physically unplugged and replugged.
+- **Root Cause**:
+  - USB brownouts/autosuspend can wedge the `gs_usb` IN (RX) URB endpoint in the kernel without tearing down the netdev interface.
+- **Fix Applied**:
+  - Added `reset_usb_device()` using `fcntl.ioctl(fd, USBDEVFS_RESET, 0)` on `/dev/bus/usb/<bus>/<dev>` and disabling USB autosuspend (`power/control = on`), triggered automatically on `Broken pipe` or `--signal-timeout`.
+- **Key Lesson & Prevention Rule**:
+  - Software `USBDEVFS_RESET` recovers wedged USB-CAN adapters cleanly without physical replug when running with write access to `/dev/bus/usb/*`.
+
+---
+
+### [ENTRY-035] CodeQL `snprintf` Return-Value Accumulation Alert in `CAN.c`
+- **Date**: 2026-12-07
+- **Component**: `FW-ESP/comp/App/ZE-Services/CAN-Classic/CAN.c`
+- **Symptom**:
+  - GitHub CodeQL flagged line 102 with High severity: `Potentially overflowing call to snprintf — The size argument of this snprintf call is derived from its return value, which may exceed the size of the buffer and overflow.`
+- **Root Cause**:
+  - `snprintf()` returns the number of bytes that *would* have been written (or `< 0` on error), not the actual clamped byte count. Adding it directly to `pos` allows `sizeof(buf) - pos` to underflow.
+- **Fix Applied**:
+  - Replaced `snprintf` with a direct, strictly bounded 4-bit hex nibble lookup (`s_hex_lut`) inside the `idx < dlc` (`<= 8`) loop and removed `<stdio.h>`.
+- **Key Lesson & Prevention Rule**:
+  - Never accumulate `pos += snprintf(...)` directly into `sizeof(buf) - pos`; prefer fixed-bound formatting (like hex lookup tables) or explicitly check `ret > 0` and clamp against remaining capacity.
 
 
 

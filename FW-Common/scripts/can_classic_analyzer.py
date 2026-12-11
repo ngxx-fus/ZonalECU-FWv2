@@ -20,7 +20,9 @@ import argparse
 from dataclasses import dataclass
 from datetime import datetime
 import errno
+import fcntl
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -32,9 +34,10 @@ import time
 from typing import NoReturn
 
 
-# Linux <linux/can.h> & <linux/if_arp.h> constants
+# Linux <linux/can.h>, <linux/if_arp.h>, & <linux/usbdevice_fs.h> constants
 ARPHRD_CAN = 280
 IFF_UP = 0x1
+USBDEVFS_RESET = (ord("U") << 8) | 20
 
 CAN_EFF_FLAG = getattr(socket, "CAN_EFF_FLAG", 0x80000000)
 CAN_RTR_FLAG = getattr(socket, "CAN_RTR_FLAG", 0x40000000)
@@ -48,6 +51,7 @@ CAN_FRAME_SIZE = struct.calcsize(CAN_FRAME_FMT)
 CAN_FILTER_FMT = "=II"
 
 SYS_CLASS_NET = Path("/sys/class/net")
+UsbAdapterIdentity = tuple[Path, str, str, str, str]
 LISTEN_ONLY_RE = re.compile(r"^[Oo](?:[Nn]|[Ff]{2})$")
 STANDARD_CAN_BITRATES = (500000, 250000, 1000000, 125000, 100000, 50000, 20000, 10000)
 
@@ -281,12 +285,15 @@ def run_ip_cmd(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 def get_configured_bitrate(iface: str) -> int | None:
     """Read already-configured CAN bitrate from `ip -details -json link show`, if any."""
-    res = subprocess.run(
-        ["ip", "-details", "-json", "link", "show", iface],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    try:
+        res = subprocess.run(
+            ["ip", "-details", "-json", "link", "show", iface],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
     if res.returncode != 0 or not res.stdout.strip():
         return None
     try:
@@ -298,6 +305,114 @@ def get_configured_bitrate(iface: str) -> int | None:
         return int(bitrate) if bitrate and int(bitrate) > 0 else None
     except (ValueError, KeyError, TypeError):
         return None
+
+
+def find_usb_dev_node(iface: str) -> tuple[Path, Path] | None:
+    """Resolve (/dev/bus/usb/BBB/DDD, sysfs_usb_dir) for a USB-backed CAN interface."""
+    dev_link = SYS_CLASS_NET / iface / "device"
+    try:
+        resolved = dev_link.resolve(strict=True)
+    except OSError:
+        return None
+
+    for parent in (resolved, *resolved.parents):
+        bus_file = parent / "busnum"
+        dev_file = parent / "devnum"
+        if bus_file.exists() and dev_file.exists():
+            try:
+                bus = int(bus_file.read_text(encoding="utf-8").strip())
+                dev = int(dev_file.read_text(encoding="utf-8").strip())
+                return Path(f"/dev/bus/usb/{bus:03d}/{dev:03d}"), parent
+            except (OSError, ValueError):
+                return None
+    return None
+
+
+def _read_channel_token(iface_dir: Path) -> str:
+    """Return combined dev_port:dev_id token so multi-channel gs_usb adapters are distinct."""
+    port = (iface_dir / "dev_port").read_text(encoding="utf-8").strip()
+    dev_id_file = iface_dir / "dev_id"
+    dev_id = dev_id_file.read_text(encoding="utf-8").strip() if dev_id_file.exists() else ""
+    return f"{port}:{dev_id}"
+
+
+def get_usb_adapter_identity(iface: str) -> UsbAdapterIdentity | None:
+    """Identify a USB CAN channel without relying on its network interface name."""
+    info = find_usb_dev_node(iface)
+    if info is None:
+        return None
+    usb_node, usb_dir = info
+    iface_path = SYS_CLASS_NET / iface
+    try:
+        device = (iface_path / "device").resolve(strict=True)
+        port = _read_channel_token(iface_path)
+        vendor = (usb_dir / "idVendor").read_text(encoding="utf-8").strip()
+        product = (usb_dir / "idProduct").read_text(encoding="utf-8").strip()
+        serial_file = usb_dir / "serial"
+        serial = serial_file.read_text(encoding="utf-8").strip() if serial_file.exists() else ""
+        # Ensure channel token is unique among sibling netdevs on the same USB interface.
+        for peer in (device / "net").iterdir():
+            if peer.name != iface and _read_channel_token(peer) == port:
+                return None
+    except OSError:
+        return None
+    # Without a serial, only reuse the rate if USB kept the same device address.
+    return device, port, vendor, product, f"serial:{serial}" if serial else str(usb_node)
+
+
+def has_active_sibling_channel(iface: str, sys_usb_dir: Path) -> str | None:
+    """Return sibling CAN interface name if another channel on the same USB adapter is UP."""
+    if not SYS_CLASS_NET.exists():
+        return None
+    for entry in SYS_CLASS_NET.iterdir():
+        other = entry.name
+        if other == iface or not is_can_netdev(entry):
+            continue
+        other_info = find_usb_dev_node(other)
+        if other_info is not None and other_info[1] == sys_usb_dir and is_iface_up(other):
+            return other
+    return None
+
+
+def reset_usb_device(iface: str, colors: Colors) -> bool:
+    """Issue USBDEVFS_RESET ioctl on the underlying USB device (software unplug/replug)."""
+    info = find_usb_dev_node(iface)
+    if info is None:
+        return False
+    usb_node, sys_usb_dir = info
+
+    active_sibling = has_active_sibling_channel(iface, sys_usb_dir)
+    if active_sibling is not None:
+        print(
+            colors.warn(
+                f"[{now_str()}] [USB RESET] Skipped for '{iface}': sibling channel '{active_sibling}' is active."
+            )
+        )
+        return False
+
+    # Disable USB autosuspend if writable to prevent future RX URB stalls.
+    power_ctrl = sys_usb_dir / "power" / "control"
+    try:
+        if power_ctrl.exists():
+            power_ctrl.write_text("on\n", encoding="utf-8")
+    except OSError:
+        pass
+
+    try:
+        fd = os.open(usb_node, os.O_WRONLY)
+    except OSError as exc:
+        print(colors.warn(f"[{now_str()}] [USB RESET] Cannot open {usb_node}: {exc.strerror or exc}"))
+        return False
+
+    try:
+        fcntl.ioctl(fd, USBDEVFS_RESET, 0)
+        print(colors.info(f"[{now_str()}] [USB RESET] Reset USB device {usb_node} for '{iface}'"))
+        return True
+    except OSError as exc:
+        print(colors.warn(f"[{now_str()}] [USB RESET] ioctl failed on {usb_node}: {exc.strerror or exc}"))
+        return False
+    finally:
+        os.close(fd)
 
 
 def set_interface_down(iface: str) -> None:
@@ -427,6 +542,8 @@ def bring_interface_up(
     ok, err_msg = set_interface_up(iface, int(bitrate), listen_only=listen_only)
     if not ok:
         print(colors.warn(f"[{now_str()}] [WARN] Could not bring up {iface}: {err_msg}"))
+        if "broken pipe" in err_msg.lower() and reset_usb_device(iface, colors):
+            time.sleep(0.5)
         return False
 
     print(colors.ok(f"[{now_str()}] [UP] Brought up {iface} @ {bitrate} bps"))
@@ -485,14 +602,17 @@ def decode_error_frame(can_id: int, data: bytes) -> str:
     return ", ".join(reasons)
 
 
-def format_rx_frame(iface: str, frame: bytes, colors: Colors) -> tuple[str, bool]:
-    """Format a received 16-byte CAN frame. Returns (formatted_line, is_error_frame)."""
+def format_rx_frame(iface: str, frame: bytes, colors: Colors) -> tuple[str | None, bool]:
+    """Format a received 16-byte CAN frame. Returns (formatted_line_or_None, is_error_frame)."""
     raw_id, dlc, data = struct.unpack(CAN_FRAME_FMT, frame)
     dlc = min(dlc, 8)
     payload = data[:dlc]
     hex_bytes = " ".join(f"{b:02X}" for b in payload)
 
     if raw_id & CAN_ERR_FLAG:
+        # Ignore harmless gs_usb Error-Active status notifications (CAN_ERR_CRTL with all-zero data).
+        if (raw_id & CAN_ERR_MASK) == 0x00000004 and data == b"\x00" * 8:
+            return None, False
         err_desc = decode_error_frame(raw_id, data)
         line = f"[{now_str()}] [{iface}] [ERR] {err_desc} data=[{hex_bytes}]"
         return colors.err(line), True
@@ -616,7 +736,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--signal-timeout",
         type=parse_positive_float,
         default=None,
-        help="Warn if no CAN frames are received for N seconds.",
+        help=(
+            "Warn if no frames are received for N seconds. Without filters, this may reset "
+            "a USB adapter and reconnect, even on a quiet bus. With filters, only warn."
+        ),
     )
     parser.add_argument(
         "--no-color",
@@ -688,6 +811,7 @@ def main() -> int:
     reconnect_count = 0
     waiting_logged = False
     has_connected_once = False
+    fallback_bitrates: dict[str | UsbAdapterIdentity, int] = {}
 
     print(
         colors.info(
@@ -711,12 +835,27 @@ def main() -> int:
             continue
 
         iface = candidates[0]
+        recovery_key = None
+        if args.bitrate is None:
+            if args.interface == "auto":
+                recovery_key = get_usb_adapter_identity(iface)
+                if fallback_bitrates and recovery_key not in fallback_bitrates:
+                    for candidate in candidates[1:]:
+                        candidate_key = get_usb_adapter_identity(candidate)
+                        if candidate_key in fallback_bitrates:
+                            iface, recovery_key = candidate, candidate_key
+                            break
+            else:
+                recovery_key = iface
+        active_bitrate = args.bitrate
+        if recovery_key is not None:
+            active_bitrate = fallback_bitrates.get(recovery_key)
         if not is_iface_up(iface):
-            if not bring_interface_up(iface, args.bitrate, listen_only, colors):
+            if not bring_interface_up(iface, active_bitrate, listen_only, colors):
                 if not waiting_logged:
-                    if args.bitrate is None:
+                    if active_bitrate is None:
                         print_down_hints(iface, colors)
-                    elif args.bitrate == "auto":
+                    elif active_bitrate == "auto":
                         print(
                             colors.warn(
                                 f"[{now_str()}] [AUTO-BAUD] No active CAN traffic detected on '{iface}'. Retrying..."
@@ -726,6 +865,9 @@ def main() -> int:
                 time.sleep(args.poll_interval)
                 continue
 
+        effective_bitrate = (
+            args.bitrate if isinstance(args.bitrate, int) else get_configured_bitrate(iface)
+        )
         sock: socket.socket | None = None
         try:
             sock = open_can_socket(iface, args.filters, timeout_sec=0.5)
@@ -740,6 +882,9 @@ def main() -> int:
             time.sleep(args.poll_interval)
             continue
 
+        if recovery_key is not None:
+            fallback_bitrates.pop(recovery_key, None)
+
         if has_connected_once:
             reconnect_count += 1
             print(colors.ok(f"[{now_str()}] [RECONNECTED] Signal restored on '{iface}' (#{reconnect_count})"))
@@ -749,6 +894,7 @@ def main() -> int:
         waiting_logged = False
 
         last_rx_time = time.monotonic()
+        last_reset_attempt = 0.0
         last_tx_time = 0.0
         sent_initial = False
         signal_warned = False
@@ -773,18 +919,33 @@ def main() -> int:
                 except socket.timeout:
                     if not is_iface_up(iface):
                         raise OSError(errno.ENETDOWN, f"Interface '{iface}' went down or unplugged")
+                    now_mono = time.monotonic()
                     if (
                         args.signal_timeout is not None
-                        and not signal_warned
-                        and (time.monotonic() - last_rx_time) >= args.signal_timeout
+                        and (now_mono - last_rx_time) >= args.signal_timeout
                     ):
-                        print(
-                            colors.warn(
-                                f"[{now_str()}] [NO TRAFFIC] No frames on '{iface}' "
-                                f"for {args.signal_timeout:.1f}s"
+                        if not signal_warned:
+                            print(
+                                colors.warn(
+                                    f"[{now_str()}] [NO TRAFFIC] No "
+                                    f"{'matching ' if args.filters else ''}frames on '{iface}' "
+                                    f"for {args.signal_timeout:.1f}s"
+                                )
                             )
+                            signal_warned = True
+                        can_restore = (args.bitrate is not None) or (
+                            recovery_key is not None and effective_bitrate is not None
                         )
-                        signal_warned = True
+                        if (
+                            not args.filters
+                            and can_restore
+                            and (now_mono - last_reset_attempt) >= args.signal_timeout
+                        ):
+                            last_reset_attempt = now_mono
+                            if reset_usb_device(iface, colors):
+                                if args.bitrate is None and recovery_key is not None and effective_bitrate is not None:
+                                    fallback_bitrates[recovery_key] = effective_bitrate
+                                raise OSError(errno.ECONNRESET, "USB reset after signal timeout")
                     continue
 
                 if not frame:
@@ -794,8 +955,11 @@ def main() -> int:
                     continue
 
                 last_rx_time = time.monotonic()
+                last_reset_attempt = last_rx_time
                 signal_warned = False
                 line, is_err = format_rx_frame(iface, frame, colors)
+                if line is None:
+                    continue
                 print(line)
                 if is_err:
                     err_count += 1
