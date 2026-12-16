@@ -47,6 +47,15 @@ HEADER_CPP
 #define SOMEIP_SD_TTL_MASK           (0x00FFFFFFUL)
 #define SOMEIP_SD_TTL_STOP           (0x00000000UL) /*!< StopOffer, StopSubscribe, Nack [PRS_SOMEIPSD_00842] */
 #define SOMEIP_SD_TTL_INFINITE       (0x00FFFFFFUL) /*!< Valid until the next reboot */
+#define SOMEIP_SD_MS_PER_S           (1000UL)       /*!< TTL is in seconds, timers are in ms */
+
+/** @brief  Largest Subscribe TTL kept as a timer: TTL * 1000 ms stays below 2^31, the limit of the wrap-safe time
+ *          compare. A longer TTL is kept as infinite (design choice, about 24.8 days) */
+#define SOMEIP_SD_TTL_MAX_TIMED_S    (0x7FFFFFFFUL / SOMEIP_SD_MS_PER_S)
+
+/** @brief  Largest REPETITIONS_MAX: the last timer is (1U << (REPETITIONS_MAX - 1)) * REPETITIONS_BASE_DELAY, and a shift
+ *          by 32 or more is undefined for uint32_t [PRS_SOMEIPSD_00405] [00406] */
+#define SOMEIP_SD_REPETITIONS_MAX_LIMIT (31U)
 
 /** @brief  "Any" values of a Find entry [PRS_SOMEIPSD_00351] */
 #define SOMEIP_SD_MINOR_VERSION_ANY  (0xFFFFFFFFUL)
@@ -78,6 +87,8 @@ enum e_someip_sd_size {
     SOMEIP_SD_OPT_IPV4_LENGTH     = 9,  /*!< Length field of IPv4 Endpoint / Multicast / SD Endpoint */
     SOMEIP_SD_OPT_IPV4_SIZE       = 12, /*!< = SOMEIP_SD_OPT_HEADER_SIZE + SOMEIP_SD_OPT_IPV4_LENGTH */
     SOMEIP_SD_OPT_LB_LENGTH       = 5,  /*!< Load Balancing [PRS_SOMEIPSD_00544] */
+    /*! One Offer / StopOffer message: SOME/IP header + SD fields + 1 entry + 1 IPv4 Endpoint option (56 bytes) */
+    SOMEIP_SD_OFFER_MSG_SIZE = SOMEIP_HEADER_SIZE + SOMEIP_SD_PAYLOAD_MIN + SOMEIP_SD_ENTRY_SIZE + SOMEIP_SD_OPT_IPV4_SIZE,
 };
 
 /** @brief  Byte offsets inside the SD part, from the first payload byte */
@@ -144,10 +155,13 @@ enum e_someip_sd_l4_proto {
 
 /** @brief  Reserved and special identifiers (chapter 5.1.7) */
 enum e_someip_sd_special_id {
+    SOMEIP_SD_SERVICE_ID_ANY       = 0xFFFF, /*!< Find only: any service [PRS_SOMEIPSD_00825] */
     SOMEIP_SD_INSTANCE_ID_ALL      = 0xFFFF, /*!< Find only, never in an eventgroup entry [PRS_SOMEIPSD_00270] */
     SOMEIP_SD_MAJOR_VERSION_ANY    = 0xFF,   /*!< Find only [PRS_SOMEIPSD_00351] */
     SOMEIP_SD_EVENTGROUP_ID_ALL    = 0xFFFF,
-    SOMEIP_SD_ID_RESERVED          = 0x0000, /*!< Instance ID and Eventgroup ID 0 are reserved */
+    SOMEIP_SD_ID_RESERVED          = 0x0000, /*!< Service ID, Instance ID and Eventgroup ID 0 are reserved */
+    SOMEIP_SD_SERVICE_ID_NON_SOMEIP = 0xFFFE, /*!< Non-SOME/IP service instances [PRS_SOMEIPSD_00515] */
+    SOMEIP_SD_SERVICE_ID_SD        = 0xFFFF, /*!< SOME/IP and SOME/IP-SD itself (Magic Cookie, SD) [PRS_SOMEIPSD_00515] */
 };
 
 /** @brief  Phase of one offered service instance (chapter 5.1.4.1, Figure 5.16) */
@@ -248,10 +262,12 @@ typedef struct st_someip_sd_service_cfg {
 
 /** @brief  Run time state of one offered service instance, one entry per someip_sd_service_cfg_t */
 typedef struct st_someip_sd_service_state {
-    uint32_t          timer_ms;   /*!< now_ms at which the next action of the phase is due */
+    uint32_t          timer_ms;          /*!< now_ms at which the next action of the phase is due */
+    uint32_t          answer_due_ms;     /*!< now_ms at which the delayed answer to a multicast Find is sent */
     someip_sd_phase_t phase;
-    uint8_t           run;        /*!< Repetitions already sent, Figure 5.16 */
-    uint8_t           is_up;      /*!< 1 = application says the service is available [PRS_SOMEIPSD_00133] */
+    uint8_t           run;               /*!< Repetitions already sent, Figure 5.16 */
+    uint8_t           is_up;             /*!< 1 = application says the service is available [PRS_SOMEIPSD_00133] */
+    uint8_t           is_answer_pending; /*!< 1 = multicast Offer owed to a multicast Find [PRS_SOMEIPSD_00417] */
 } someip_sd_service_state_t;
 
 /** @brief  One accepted subscription: one client endpoint receives one eventgroup */
@@ -292,7 +308,7 @@ typedef struct st_someip_sd_cfg {
     someip_endpoint_t      local_sd_endpoint;   /*!< ZECU unicast IP, UDP, SD_PORT */
     someip_endpoint_t      multicast_endpoint;  /*!< SD_MULTICAST_IP, UDP, SD_PORT [PRS_SOMEIPSD_00603] */
     someip_sd_timing_cfg_t timing;
-    uint32_t               tx_buf_size;         /*!< At least SOMEIP_HEADER_SIZE + SOMEIP_SD_PAYLOAD_MIN */
+    uint32_t               tx_buf_size;         /*!< At least SOMEIP_SD_OFFER_MSG_SIZE */
     uint16_t               service_len;
     uint16_t               sub_len;
     uint16_t               peer_len;
@@ -348,14 +364,17 @@ someip_result_t SOMEIP_SD_DecodeOption(IN someip_sd_message_t *p_msg, IN uint8_t
  *  @param   p_endpoint Address, port and transport to write
  *  @param   p_raw      Output, SOMEIP_SD_OPT_IPV4_SIZE bytes writable
  *  @retval  SOMEIP_RES_OK      Option written
- *  @retval  SOMEIP_RES_E_PARAM A pointer is NULL, or type is not an IPv4 option */
+ *  @retval  SOMEIP_RES_E_PARAM A pointer is NULL, type is not an IPv4 option, transport is unknown, or
+ *                              TCP with Multicast / SD Endpoint [PRS_SOMEIPSD_00326] [00552]; p_raw is untouched */
 someip_result_t SOMEIP_SD_EncodeIpv4Option(IN uint8_t type, IN someip_endpoint_t *p_endpoint, OUT uint8_t *p_raw);
 
 /** @brief   Take the Session ID and Reboot flag for the next message of one relation, then advance it
  *  @details [PRS_SOMEIPSD_00157] [00158] [00159] [00255]
  *  @param   p_session Sending relation (multicast, or unicast to one peer)
  *  @param   p_flags   Flags byte to send, SOMEIP_SD_FLAG_UNICAST always set
- *  @retval  Session ID to write into the SOME/IP header, never 0 */
+ *  @note    A relation still at Session ID 0 (cleared, never used) starts as after power-on: 1 with Reboot 1.
+ *  @retval  Session ID to write into the SOME/IP header, never 0 for valid parameters
+ *  @retval  SOMEIP_SESSION_ID_INACTIVE (0) A pointer is NULL */
 someip_session_id_t SOMEIP_SD_TxSessionNext(INOUT someip_sd_tx_session_t *p_session, OUT uint8_t *p_flags);
 
 /** @brief   Check one received message for a reboot of its sender, then store it as the new "old" value
@@ -374,27 +393,38 @@ bool SOMEIP_SD_IsRebootDetected(INOUT someip_sd_rx_session_t *p_old, IN uint8_t 
  *  @param   p_sd  SD instance to initialize
  *  @param   p_cfg Configuration, copied into *p_sd
  *  @retval  SOMEIP_RES_OK      SD ready, every service in SOMEIP_SD_PHASE_DOWN
- *  @retval  SOMEIP_RES_E_PARAM A pointer, send or rand is NULL, a table is NULL with a length > 0, or
- *                              tx_buf_size is too small */
+ *  @retval  SOMEIP_RES_E_PARAM A pointer, send or rand is NULL, a table is NULL with a length > 0,
+ *                              tx_buf_size < SOMEIP_SD_OFFER_MSG_SIZE, a timing range is reversed, the last repetition
+ *                              delay does not fit in uint32_t, or a service has a
+ *                              reserved ID, an "any" version, a TTL out of range, a TTL not longer than
+ *                              CYCLIC_OFFER_DELAY or than the longest repetition gap, a non UDP endpoint or an
+ *                              invalid eventgroup.
+ *                              *p_sd is untouched */
 someip_result_t SOMEIP_SD_Init(OUT someip_sd_t *p_sd, IN someip_sd_cfg_t *p_cfg);
 
 /** @brief   Report the state of the Ethernet link                                    [PRS_SOMEIPSD_00133] [00751]
  *  @param   p_sd       SD instance
  *  @param   is_link_up true = link up and IP configured
  *  @param   now_ms     Current time
- *  @retval  SOMEIP_RES_OK      State changed, services moved to Initial Wait or Down
+ *  @details Link up: every service with is_up = 1 enters Initial Wait with its own random INITIAL_DELAY.
+ *           Link down: every service enters Down without StopOffer, every subscription is removed (also from
+ *           the publisher); is_up and the session counters are kept. The same state reported twice changes nothing.
+ *  @retval  SOMEIP_RES_OK      State handled
  *  @retval  SOMEIP_RES_E_PARAM p_sd is NULL */
 someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_up, IN uint32_t now_ms);
 
 /** @brief   Report that the application starts or stops offering one service      [PRS_SOMEIPSD_00133] [00427] [00428]
  *  @param   p_sd        SD instance
  *  @param   service_idx Index in someip_sd_cfg_t.p_services
- *  @param   is_up       true = available (enter Initial Wait if the link is up), false = send StopOffer
+ *  @details Down: the service enters the Down Phase and its subscriptions are removed (also from the publisher);
+ *           a StopOffer is sent by multicast only from the Repetition or Main Phase. The same state reported
+ *           twice changes nothing.
+ *  @param   is_up       true = available (enter Initial Wait if the link is up), false = stop offering
  *  @param   now_ms      Current time
- *  @retval  SOMEIP_RES_OK          Service state changed
+ *  @retval  SOMEIP_RES_OK          State handled
  *  @retval  SOMEIP_RES_E_PARAM     p_sd is NULL
  *  @retval  SOMEIP_RES_E_NOT_FOUND service_idx is not configured
- *  @retval  Other                  StopOffer could not be sent */
+ *  @retval  Other                  StopOffer could not be sent; the service is Down anyway */
 someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN bool is_up,
                                           IN uint32_t now_ms);
 
@@ -404,16 +434,31 @@ someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t s
  *  @param   p_src        Source address and port of the datagram
  *  @param   is_multicast true = came in on the multicast socket, false = unicast socket
  *  @param   now_ms       Current time
+ *  @details Entries are handled in order [PRS_SOMEIPSD_00263]; only Find and Subscribe / StopSubscribe, others ignored.
+ *           Find: answered from the Repetition or Main Phase only [00839]; by unicast at once when received by
+ *           unicast [00419] [00422], by a multicast Offer after REQUEST_RESPONSE_DELAY when received by multicast
+ *           [00417] (sent by SOMEIP_SD_MainFunction()). Subscribe: Ack with the same TTL and counter [00391], or
+ *           Nack [00394] [00234]; a renewal sends no initial events [00121]. StopSubscribe: no answer.
+ *           Unknown IDs are ignored [00126] .. [00129]. A message without Unicast flag gets no answer [00843].
+ *           A reboot of the sender removes its subscriptions first [00258].
  *  @retval  SOMEIP_RES_OK          Message handled, or ignored as the spec requires
  *  @retval  SOMEIP_RES_E_PARAM     A pointer is NULL
  *  @retval  SOMEIP_RES_E_MALFORMED Message discarded [PRS_SOMEIPSD_00125] [00803]
- *  @retval  Other                  An answer could not be sent */
+ *  @retval  SOMEIP_RES_E_NO_SPACE  Peer table full: message ignored
+ *  @retval  Other                  An answer could not be sent; the other entries are still handled */
 someip_result_t SOMEIP_SD_ProcessMessage(INOUT someip_sd_t *p_sd, IN someip_message_t *p_rx, IN someip_endpoint_t *p_src,
                                          IN bool is_multicast, IN uint32_t now_ms);
 
 /** @brief   Periodic task: phase timers, delayed answers, expiry of subscriptions
  *  @param   p_sd   SD instance
  *  @param   now_ms Current time, may wrap around
+ *  @details Removes subscriptions whose TTL ran out, sends the delayed multicast answers to multicast Find [00417]
+ *           (in the Main Phase this restarts the cyclic timer, Figure 5.16), then runs the expired phase timers:
+ *           Initial Wait sends the first Offer; Repetition sends REPETITIONS_MAX Offers, the delay doubling
+ *           after each, and enters the Main Phase with the last one [PRS_SOMEIPSD_00416]; Main sends an Offer every
+ *           CYCLIC_OFFER_DELAY, the first one CYCLIC_OFFER_DELAY after entering it [PRS_SOMEIPSD_00411].
+ *           Offers go by multicast. A failed send still moves the phase on.
+ *           Timers are as precise as the call period; due times must be less than 2^31 ms away.
  *  @retval  SOMEIP_RES_OK      Every due action was done
  *  @retval  SOMEIP_RES_E_PARAM p_sd is NULL
  *  @retval  Other              Last send error, the other actions are still done */

@@ -11,6 +11,7 @@
 0x8c5d : comp/App/SOME-IP/Message/SOMEIP_Message.c
 0x2c7a : comp/App/SOME-IP/Serialization/SOMEIP_Serialization.c
 0xf2c4 : comp/App/SOME-IP/Server/SOMEIP_Server.c
+0x43a7 : comp/App/SOME-IP_SD/SOMEIP_SD.c
 0x9dd0 : comp/App/ZE-Services/SOME-IP/SOMP-IP.c
 0xc35d : comp/App/ZE-Services/Service/Service.c
 0x01c6 : comp/App/ZE-Services/Startup.c
