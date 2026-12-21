@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Laptop side of the SOME/IP-SD test: a minimal CCU (SD client), standard library only.
 
-The ZECU runs FW-ESP/main/W5500_Test.c with TEST_SD_EN = 1. Laptop Ethernet adapter: 10.0.0.10 / 255.255.255.0.
+The ZECU runs FW-ESP/main/W5500_Test.c. Laptop Ethernet adapter: 10.0.0.10 / 255.255.255.0.
 The ZECU offers two services: Light 0x1001 (brightness) and Distance 0x1002 (fake sensor, offered 3 s after start).
 Their address is NOT known here: it is taken from the Offers. The front ECU (10.0.0.30) uses Instance ID 1;
 --instance 2 is for a second ECU that offers the same services (not built today).
@@ -18,8 +18,8 @@ Steps, each one is a PASS / FAIL check:
 
 Usage:
   python sd_ccu_test.py              run the checks, exit code 0 = all passed
+  python sd_ccu_test.py --monitor    after the checks subscribe again and print everything until Ctrl+C
   python sd_ccu_test.py --instance 2 test the back ECU (default 1: front ECU)
-  python sd_ccu_test.py --monitor    then keep the subscription and print everything until Ctrl+C
 """
 
 import argparse
@@ -178,7 +178,7 @@ class Ccu:
         self.app.bind((ip, port))
 
     def log(self, text):
-        print(f"[{time.monotonic() - self.start:7.3f}] {text}", flush=True)
+        print(f"    [{time.monotonic() - self.start:7.3f}] {text}", flush=True)
 
     # Sending
     def send_find(self, service):
@@ -284,19 +284,22 @@ class Ccu:
 # --------------------------------------------------------------------------------------------------------------------
 # Test
 # --------------------------------------------------------------------------------------------------------------------
-def run_checks(ccu, monitor):
-    """Run steps 1..8 in order, return the number of failed checks (stops when the next steps make no sense)."""
-    failed = 0
+def run_checks(ccu):
+    """Run steps 1..8 in order, return [(name, passed)] (stops when the next steps make no sense)."""
+    results = []
 
     def check(name, is_ok, hint=""):
-        nonlocal failed
-        failed += not is_ok
+        results.append((name, is_ok))
         print(f"  {'[PASS]' if is_ok else '[FAIL]'} {name}{'' if is_ok or not hint else ' -> ' + hint}", flush=True)
         return is_ok
+
+    def step(text):
+        print(f"\n{text}", flush=True)
 
     light, distance = ccu.services[LIGHT], ccu.services[DISTANCE]
     services = (light, distance)
 
+    step("Step 1: find the services")
     # Find is repeated with a doubling delay, like the Repetition Phase, only for services not offered yet
     for delay in (0.5, 1.0, 2.0, 4.0):
         for service in services:
@@ -306,10 +309,11 @@ def run_checks(ccu, monitor):
             break
     for service in services:
         check(f"1. Offer of {service.name} received", service.endpoint is not None,
-              "ping the ZECU, ZECU log step 9, cable, Windows Firewall (allow python UDP on this network)")
-    if failed:
-        return failed
+              "ping the ZECU, ZECU log shows SETUP PASSED, cable, Windows Firewall (allow python UDP on this network)")
+    if not all(is_ok for _, is_ok in results):
+        return results
 
+    step("Step 2: subscribe to both services")
     for service in services:
         service.is_subscribing = True
         ccu.send_subscribe(service)
@@ -317,9 +321,10 @@ def run_checks(ccu, monitor):
     for service in services:
         check(f"2. SubscribeAck of {service.name} received", service.acks > 0 and service.nacks == 0,
               "see the SD lines of the ZECU log")
-    if failed:
-        return failed
+    if not all(is_ok for _, is_ok in results):
+        return results
 
+    step("Step 3: Light sends its current value")
     ccu.run(1.0, lambda: ccu.has_event(EVENT_BRIGHTNESS))
     check("3. Light: initial event of the field", ccu.has_event(EVENT_BRIGHTNESS))
 
@@ -334,26 +339,22 @@ def run_checks(ccu, monitor):
         is_notified = ccu.run(1.0, lambda: ccu.has_event(EVENT_BRIGHTNESS, level, asked))
         return level, answer == (0, bytes([level])), is_notified
 
+    step("Steps 4 and 5: change the brightness")
     level, is_answered, is_notified = set_brightness()
     check(f"4. Light: SetBrightness({level}) answered", is_answered)
     check(f"5. Light: event 0x8001 = {level} after the change", is_notified)
 
+    step("Step 6: wait for the cyclic event")
     check("6. Distance: cyclic event 0x8002", ccu.run(3.0, lambda: ccu.has_event(EVENT_DISTANCE)))
 
+    step(f"Step 7: wait longer than one TTL ({SUBSCRIBE_TTL_S} s), the subscriptions are renewed on every Offer")
     # Longer than one TTL: events after this time prove that the subscription was renewed
     ccu.run(SUBSCRIBE_TTL_S + 1.0)
     renewed = time.monotonic()
     check("7. Subscriptions renewed past their TTL",
           ccu.run(3.0, lambda: ccu.has_event(EVENT_DISTANCE, since=renewed)) and not (light.nacks or distance.nacks))
 
-    if monitor:
-        print("\nMonitoring, Ctrl+C to stop. Try: unplug the cable, reset the ZECU.", flush=True)
-        try:
-            while True:
-                ccu.run(3600.0)
-        except KeyboardInterrupt:
-            print()
-
+    step("Step 8: stop Distance only")
     # Stop one service only: the other one must not notice
     distance.is_subscribing = False
     ccu.send_subscribe(distance, ttl=0)
@@ -365,7 +366,19 @@ def run_checks(ccu, monitor):
 
     light.is_subscribing = False
     ccu.send_subscribe(light, ttl=0)
-    return failed
+    return results
+
+
+def monitor(ccu):
+    """Subscribe to both services again and print everything until Ctrl+C."""
+    print("\nMonitoring, Ctrl+C to stop. Try: unplug the cable, reset the ZECU.", flush=True)
+    for service in ccu.services.values():
+        service.is_subscribing = True  # The next Offer sends the Subscribe
+    try:
+        while True:
+            ccu.run(3600.0)
+    except KeyboardInterrupt:
+        print()
 
 
 def main():
@@ -384,8 +397,14 @@ def main():
               f"that use UDP {SD_PORT} or {args.port}.")
         return 2
 
-    failed = run_checks(ccu, args.monitor)
-    print(f"\n===== {'ALL PASSED' if failed == 0 else f'{failed} CHECK(S) FAILED'} =====")
+    results = run_checks(ccu)
+    failed = sum(not is_ok for _, is_ok in results)
+    print("\n===== SUMMARY =====")
+    for name, is_ok in results:
+        print(f"  {'[PASS]' if is_ok else '[FAIL]'} {name}")
+    print(f"===== {'ALL PASSED' if failed == 0 else f'{failed} CHECK(S) FAILED'} ({len(results) - failed}/{len(results)}) =====")
+    if args.monitor:
+        monitor(ccu)
     return 1 if failed else 0
 
 
