@@ -87,3 +87,28 @@ Tại thư mục gốc repository:
 - **Job 0.2 (Code Formatting)**: Automatically formats C/H files via `format_rules.py` and `clang-format`.
 - **Job 1.1 (Clangd Static Analysis)**: Runs Clangd LSP JSON-RPC engine to verify AST and Clang-Tidy checks.
 - **Job 1.2 (Compiler Strict Check)**: Runs the target cross-compiler with `-Werror=unused-function` and `-Werror=unused-variable`.
+
+---
+
+## 3. AI Agent Setup (Antigravity / Ponytail)
+
+### 3.1 Automatically Included in the Repository
+The following configurations are already tracked in Git and take effect immediately after cloning:
+- [`GEMINI.md`](../GEMINI.md): Repository rules, `Post-Task Verification Checklist`, and **Ponytail Mode**.
+- [`.agents/hooks.json`](../.agents/hooks.json) & [`.agents/hooks/note_reminder.py`](../.agents/hooks/note_reminder.py): `Stop` hook that reminds the agent to update [`NoteWhileFixing.md`](../NoteWhileFixing.md) when code, script, or config files are modified.
+
+### 3.2 Install the `ponytail` Plugin on a New Machine (for `/ponytail*` Commands)
+The `ponytail` plugin is installed globally (outside the repo). Install it once on a new machine to enable all slash commands (`/ponytail`, `/ponytail-review`, `/ponytail-audit`, `/ponytail-debt`, `/ponytail-gain`, `/ponytail-help`):
+
+- **Antigravity CLI**:
+  ```bash
+  agy plugin install https://github.com/DietrichGebert/ponytail
+  ```
+- **Antigravity IDE / 2.0 (Linux / macOS)**:
+  ```bash
+  git clone --depth 1 https://github.com/DietrichGebert/ponytail.git ~/.gemini/config/plugins/ponytail
+  ```
+- **Antigravity IDE / 2.0 (Windows PowerShell)**:
+  ```powershell
+  git clone --depth 1 https://github.com/DietrichGebert/ponytail.git "$env:USERPROFILE\.gemini\config\plugins\ponytail"
+  ```

@@ -1,6 +1,6 @@
 # ==============================================================================
-# Component: Common
-# Contains shared definitions: Error codes, Macros, Atomic types, Shared APIs
+# Component: ETH-W5500
+# Low-level W5500 Ethernet controller driver over bare-metal ESP-SPI (GDMA)
 # ==============================================================================
 
 # 1. Collect all C source files in this component
@@ -19,7 +19,7 @@ foreach(header ${component_headers})
     list(APPEND component_include_dirs ${header_dir})
 endforeach()
 
-# Append parent directory (comp/) so consumers can use: #include "Common/xxx.h"
+# Append parent directories so consumers can include via "Comm/ETH-W5500/..." or "ETH-W5500/..."
 list(APPEND component_include_dirs "${CMAKE_CURRENT_LIST_DIR}/.." "${CMAKE_CURRENT_LIST_DIR}/../..")
 
 if(component_include_dirs)
@@ -29,9 +29,14 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'ETH-W5500_b' component with ESP-IDF (depends on ESP32-S3 GDMA SPI)
+set(active_srcs "")
+if(IDF_TARGET STREQUAL "esp32s3" AND ZE_BUILD_W5500_B)
+    set(active_srcs ${component_srcs})
+endif()
+
 idf_component_register(
-    SRCS ${component_srcs}
+    SRCS         ${active_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    REQUIRES     Common ESP-SPI_b ESP-GPIO ESP-Mem ESP-Logger esp_rom esp_system log
 )

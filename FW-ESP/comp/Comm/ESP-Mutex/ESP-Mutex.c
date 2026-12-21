@@ -17,8 +17,8 @@
  ********************************************************************************************************************************/
 
 /** @brief  Threshold in microseconds above which FreeRTOS tick delay is used to prevent watchdog starvation */
-#define PRV_RTOS_YIELD_THRESHOLD_US (1000U)
-#define PRV_MUTEX_BATCH_WAIT_US     (100U)
+#define PRV_RTOS_YIELD_THRESHOLD_US    (1000U)
+#define PRV_MUTEX_BATCH_WAIT_US        (100U)
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

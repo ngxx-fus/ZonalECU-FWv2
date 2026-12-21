@@ -24,34 +24,34 @@ HEADER_CPP
  ********************************************************************************************************************************/
 
 /** @brief  Supported protocol version [PRS_SOMEIP_00051] */
-#define SOMEIP_PROTOCOL_VERSION      (0x01U)
+#define SOMEIP_PROTOCOL_VERSION         (0x01U)
 
 /** @brief   Build Message ID (Service ID << 16 | Method ID) and Request ID (Client ID << 16 | Session ID)
  *  @see     [PRS_SOMEIP_00034] */
-#define SOMEIP_ID_HIGH_SHIFT         (16U)
+#define SOMEIP_ID_HIGH_SHIFT            (16U)
 #define SOMEIP_MESSAGE_ID(service_id, method_id)                                                                                 \
     ((someip_message_id_t)(((uint32_t)(service_id) << SOMEIP_ID_HIGH_SHIFT) | (uint32_t)(method_id)))
 #define SOMEIP_REQUEST_ID(client_id, session_id)                                                                                 \
     ((someip_request_id_t)(((uint32_t)(client_id) << SOMEIP_ID_HIGH_SHIFT) | (uint32_t)(session_id)))
 
 /** @brief  Message Type flag bits: response bit and "TP-Flag"                  [PRS_SOMEIP_00055] [00367] */
-#define SOMEIP_MT_FLAG_RESPONSE      (0x80U)
-#define SOMEIP_MT_FLAG_TP            (0x20U)
+#define SOMEIP_MT_FLAG_RESPONSE         (0x80U)
+#define SOMEIP_MT_FLAG_TP               (0x20U)
 
 /** @brief   SOME/IP-TP header bit fields, 4 bytes big-endian right after the SOME/IP header
  *  @note    | Offset [31:4] (unit = 16 bytes) | Reserved [3:1] | More Segments [0] |
  *           [PRS_SOMEIP_00723] [00724] [00726] [00727] [00931] */
-#define SOMEIP_TP_OFFSET_MASK        (0xFFFFFFF0U)
-#define SOMEIP_TP_RESERVED_MASK      (0x0000000EU) /*!< Sender writes 0, receiver ignores */
-#define SOMEIP_TP_MORE_SEGMENTS_MASK (0x00000001U)
+#define SOMEIP_TP_OFFSET_MASK           (0xFFFFFFF0U)
+#define SOMEIP_TP_RESERVED_MASK         (0x0000000EU) /*!< Sender writes 0, receiver ignores */
+#define SOMEIP_TP_MORE_SEGMENTS_MASK    (0x00000001U)
 
 /** @brief  Boolean on the wire is 8 bit, only bit 0 is evaluated [PRS_SOMEIP_00615] */
-#define SOMEIP_BOOL_VALUE_MASK       (0x01U)
+#define SOMEIP_BOOL_VALUE_MASK          (0x01U)
 
 /** @brief  Union type field value reserved for NULL (empty union) [PRS_SOMEIP_00907] */
-#define SOMEIP_UNION_TYPE_NULL       (0U)
+#define SOMEIP_UNION_TYPE_NULL          (0U)
 
-#define SOMEIP_IPV4_ADDR_SIZE        (4U)
+#define SOMEIP_IPV4_ADDR_SIZE           (4U)
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -168,20 +168,20 @@ enum e_someip_bom {
 
 /* Identifiers */
 typedef uint16_t someip_service_id_t;
-typedef uint16_t someip_method_id_t;         /*!< Method (bit 15 = 0) or event (bit 15 = 1) */
-typedef uint16_t someip_event_id_t;          /*!< A method ID with bit 15 = 1 */
+typedef uint16_t someip_method_id_t;     /*!< Method (bit 15 = 0) or event (bit 15 = 1) */
+typedef uint16_t someip_event_id_t;      /*!< A method ID with bit 15 = 1 */
 typedef uint16_t someip_eventgroup_id_t;
 typedef uint16_t someip_client_id_t;
 typedef uint16_t someip_session_id_t;
-typedef uint32_t someip_message_id_t;        /*!< Service ID << 16 | Method ID */
-typedef uint32_t someip_request_id_t;        /*!< Client ID << 16 | Session ID */
+typedef uint32_t someip_message_id_t;    /*!< Service ID << 16 | Method ID */
+typedef uint32_t someip_request_id_t;    /*!< Client ID << 16 | Session ID */
 typedef uint32_t someip_length_t;
 
 /* Single-byte header fields, fixed width because they are wire values */
-typedef uint8_t  someip_protocol_version_t;
-typedef uint8_t  someip_interface_version_t; /*!< Major interface version [PRS_SOMEIP_00053] */
-typedef uint8_t  someip_message_type_t;      /*!< Values: enum e_someip_message_type */
-typedef uint8_t  someip_return_code_t;       /*!< Values: enum e_someip_return_code */
+typedef uint8_t someip_protocol_version_t;
+typedef uint8_t someip_interface_version_t; /*!< Major interface version [PRS_SOMEIP_00053] */
+typedef uint8_t someip_message_type_t;      /*!< Values: enum e_someip_message_type */
+typedef uint8_t someip_return_code_t;       /*!< Values: enum e_someip_return_code */
 
 /** @brief  Byte order of payload parameters, configurable per parameter [PRS_SOMEIP_00369] */
 typedef enum e_someip_byte_order {

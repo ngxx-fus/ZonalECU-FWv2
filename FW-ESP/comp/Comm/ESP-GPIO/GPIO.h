@@ -17,15 +17,14 @@
 /* GUARD/BEGIN *******************************************************************************************************************
  ********************************************************************************************************************************/
 
-#ifndef __GPIO_H__
-#define __GPIO_H__
+#ifndef __ESP_GPIO_GPIO_H__
+#define __ESP_GPIO_GPIO_H__
 
 /* INCLUDES **********************************************************************************************************************
  ********************************************************************************************************************************/
 
 #include "Common/Base/All.h"
 #include "Common/Error/All.h"
-#include "sdkconfig.h"
 #include "soc/gpio_periph.h"
 #include "soc/gpio_reg.h"
 #include "soc/soc.h"
@@ -40,24 +39,19 @@ ZE_HEADER
  ********************************************************************************************************************************/
 
 #ifndef VALID
-    #define VALID                   (1U)          /*!< Valid GPIO pin indicator */
+    #define VALID                      (1U)                     /*!< Valid GPIO pin indicator */
 #endif
 #ifndef INVALID
-    #define INVALID                 (0U)          /*!< Invalid GPIO pin indicator */
+    #define INVALID                    (0U)                     /*!< Invalid GPIO pin indicator */
 #endif
 
-#define ZE_GPIO_NUM             (0)           /*!< Number of valid GPIOs */
-#define ZE_GPIO_NUM_MAX         (64)          /*!< Number of design GPIOs */
-#ifdef CONFIG_IDF_TARGET_ESP32
-    #define ZE_GPIO_VALID_MASK_LOW  (0x0EFFFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 24, 28..31) */
-    #define ZE_GPIO_VALID_MASK_HIGH (0x000000FFU) /*!< Valid GPIO mask for pins 32..39 (34..39 input only) */
-#else
-    #define ZE_GPIO_VALID_MASK_LOW  (0xFC3FFFFFU) /*!< Valid GPIO mask for pins 0..31 (excluding pins 22..25) */
-    #define ZE_GPIO_VALID_MASK_HIGH (0x0001FFFFU) /*!< Valid GPIO mask for pins 32..48 */
-#endif
-#define ZE_GPIO_QUICK_GET_ERR   (0xFFFFFFFFU) /*!< Error return value for ZE_GPIO_LevelQuickGet */
+#define ZE_GPIO_NUM                (0)                      /*!< Number of valid GPIOs */
+#define ZE_GPIO_NUM_MAX            (64)                     /*!< Number of design GPIOs */
+#define ZE_GPIO_VALID_MASK_LOW     ZE_GPIO_TARGET_MASK_LOW  /*!< Target-specific valid GPIO mask for pins 0..31 */
+#define ZE_GPIO_VALID_MASK_HIGH    ZE_GPIO_TARGET_MASK_HIGH /*!< Target-specific valid GPIO mask for pins 32..63 */
+#define ZE_GPIO_QUICK_GET_ERR      (0xFFFFFFFFU)            /*!< Error return value for ZE_GPIO_LevelQuickGet */
 
-#define ZE_GPIO_INIT_DEFAULT    {.valid = {.word_l = ZE_GPIO_VALID_MASK_LOW, .word_h = ZE_GPIO_VALID_MASK_HIGH}, .conf = {0}}
+#define ZE_GPIO_INIT_DEFAULT       {.valid = {.word_l = ZE_GPIO_VALID_MASK_LOW, .word_h = ZE_GPIO_VALID_MASK_HIGH}, .conf = {0}}
 
 /** @brief Fast direct register write to set GPIO pin to HIGH level */
 #define ZE_GPIO_FAST_SET(pin)                                                                                                    \
@@ -230,7 +224,7 @@ ZE_FOOTER
 /* GUARD/END *********************************************************************************************************************
  ********************************************************************************************************************************/
 
-#endif /* __GPIO_H__ */
+#endif /* __ESP_GPIO_GPIO_H__ */
 
 /* EOF ***************************************************************************************************************************
  ********************************************************************************************************************************/

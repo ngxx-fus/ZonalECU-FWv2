@@ -10,11 +10,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
 #include "esp_timer.h"
 #include "driver/gpio.h"
 #include "Common/All.h"
+#include "App/ESP-FreeRTOS/All.h"
 #include "Comm/ESP-Logger/SysLog.h"
 #include "App/SOME-IP/SOMEIP.h"
 #include "App/SOME-IP/Core/SOMEIP_Header.h"
@@ -27,24 +26,24 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define MAIN_LED_GPIO          (GPIO_NUM_2)
-#define MAIN_LOOP_MS           (500U)
-#define MAIN_STEP_LOOPS        (6U)      /* One demo step every 6 loops = 3 s */
-#define MAIN_FRAME_SIZE        (64U)
-#define MAIN_HEX_CHARS         (3U)      /* "xx " per printed byte */
-#define MAIN_HEX_LINE          (193U)    /* MAIN_FRAME_SIZE bytes of MAIN_HEX_CHARS + terminator */
+#define MAIN_LED_GPIO             (GPIO_NUM_2)
+#define MAIN_LOOP_MS              (500U)
+#define MAIN_STEP_LOOPS           (6U)      /* One demo step every 6 loops = 3 s */
+#define MAIN_FRAME_SIZE           (64U)
+#define MAIN_HEX_CHARS            (3U)      /* "xx " per printed byte */
+#define MAIN_HEX_LINE             (193U)    /* MAIN_FRAME_SIZE bytes of MAIN_HEX_CHARS + terminator */
 
-#define DEMO_SERVICE_ID        (0x1001U)
-#define DEMO_INTERFACE_VERSION (1U)
-#define DEMO_METHOD_SET        (0x0001U)
-#define DEMO_METHOD_GET        (0x0002U)
-#define DEMO_METHOD_UNKNOWN    (0x0009U) /* Not configured, to show an ERROR message */
-#define DEMO_EVENT_BRIGHTNESS  (0x8001U)
-#define DEMO_EVENT_DISTANCE    (0x8002U)
-#define DEMO_DISTANCE_CYCLE_MS (2000U)
-#define DEMO_CLIENT_ID         (0x0042U) /* Client ID of the simulated CCU */
-#define DEMO_BRIGHTNESS_MAX    (100U)
-#define DEMO_E_OUT_OF_RANGE    (0x20U)   /* Service specific Return Code (0x20..0x5E) */
+#define DEMO_SERVICE_ID           (0x1001U)
+#define DEMO_INTERFACE_VERSION    (1U)
+#define DEMO_METHOD_SET           (0x0001U)
+#define DEMO_METHOD_GET           (0x0002U)
+#define DEMO_METHOD_UNKNOWN       (0x0009U) /* Not configured, to show an ERROR message */
+#define DEMO_EVENT_BRIGHTNESS     (0x8001U)
+#define DEMO_EVENT_DISTANCE       (0x8002U)
+#define DEMO_DISTANCE_CYCLE_MS    (2000U)
+#define DEMO_CLIENT_ID            (0x0042U) /* Client ID of the simulated CCU */
+#define DEMO_BRIGHTNESS_MAX       (100U)
+#define DEMO_E_OUT_OF_RANGE       (0x20U)   /* Service specific Return Code (0x20..0x5E) */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -117,7 +116,7 @@ static const someip_event_cfg_t s_events[] = {
     },
 };
 
-#define DEMO_EVENT_LEN (sizeof(s_events) / sizeof(s_events[0]))
+#define DEMO_EVENT_LEN    (sizeof(s_events) / sizeof(s_events[0]))
 
 static someip_event_state_t s_event_states[DEMO_EVENT_LEN];
 static someip_subscriber_t s_subscribers[4];
@@ -385,7 +384,7 @@ void ZE_Thread_SOMEIP(void *p_pv_parameters /* RENAMED: pvParameters -> p_pv_par
         (void)SOMEIP_EventMainFunction(&s_publisher, now_ms);
 
         loop_cnt++;
-       vTaskDelay(pdMS_TO_TICKS(MAIN_LOOP_MS));
+       ZE_RTOS_TaskSleep(MAIN_LOOP_MS);
     }
 }
 

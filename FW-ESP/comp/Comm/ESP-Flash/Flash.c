@@ -23,14 +23,14 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define OFFSET_BYTE(addr)   SHR(AND(addr, 0x00000003U), 0x00U)
-#define OFFSET_WORD(addr)   SHR(AND(addr, 0x000000FCU), 0x02U)
-#define OFFSET_PAGE(addr)   SHR(AND(addr, 0x00000F00U), 0x08U)
-#define OFFSET_SECT(addr)   SHR(AND(addr, 0x0000F000U), 0x0CU)
-#define OFFSET_BLOCK(addr)  SHR(AND(addr, 0xFFFF0000U), 0x10U)
+#define OFFSET_BYTE(addr)      SHR(AND(addr, 0x00000003U), 0x00U)
+#define OFFSET_WORD(addr)      SHR(AND(addr, 0x000000FCU), 0x02U)
+#define OFFSET_PAGE(addr)      SHR(AND(addr, 0x00000F00U), 0x08U)
+#define OFFSET_SECT(addr)      SHR(AND(addr, 0x0000F000U), 0x0CU)
+#define OFFSET_BLOCK(addr)     SHR(AND(addr, 0xFFFF0000U), 0x10U)
 
-#define ZE_FLASH_CACHE_SIZE (128U)
-#define ZE_FLASH_CACHE_MASK (~((uint32_t)(ZE_FLASH_CACHE_SIZE - 1U)))
+#define ZE_FLASH_CACHE_SIZE    (128U)
+#define ZE_FLASH_CACHE_MASK    (~((uint32_t)(ZE_FLASH_CACHE_SIZE - 1U)))
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

@@ -1,0 +1,11 @@
+{
+  "polytail-note-reminder": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/note_reminder.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

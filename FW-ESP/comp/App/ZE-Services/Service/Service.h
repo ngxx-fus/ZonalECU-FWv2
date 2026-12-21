@@ -19,6 +19,16 @@
 #include "Comm/ESP-Mem/Mem.h"
 #include <stdint.h>
 
+#if (ENABLED != ZE_SUPPORT_FREERTOS_EN)
+    #error "Service requires ZE_SUPPORT_FREERTOS_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_MEM_EN)
+    #error "Service requires ZE_SUPPORT_MEM_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_SUPPORT_LOGGER_EN)
+    #error "Service requires ZE_SUPPORT_LOGGER_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 
@@ -27,8 +37,8 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_SRV_NAME_MAX_LEN ZE_TASK_NAME_MAX_LEN /*!< Standardized service name capacity */
-#define ZE_SRV_COUNT_MAX    (6U)                 /*!< Maximum registered services in the system */
+#define ZE_SRV_NAME_MAX_LEN    ZE_TASK_NAME_MAX_LEN /*!< Standardized service name capacity */
+#define ZE_SRV_COUNT_MAX       (6U)                 /*!< Maximum registered services in the system */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

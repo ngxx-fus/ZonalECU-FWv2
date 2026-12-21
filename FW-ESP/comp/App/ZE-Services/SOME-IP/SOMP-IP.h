@@ -15,6 +15,13 @@
 
 #include "Common/Base/All.h"
 
+#if (ENABLED != ZE_SUPPORT_SOMEIP_EN)
+    #error "SOME-IP service requires ZE_SUPPORT_SOMEIP_EN == ENABLED"
+#endif
+#if (ENABLED != ZE_ETHERNET_B_EN)
+    #error "SOME-IP service requires ZE_ETHERNET_B_EN == ENABLED"
+#endif
+
 /* HEADERS ***********************************************************************************************************************
  ********************************************************************************************************************************/
 

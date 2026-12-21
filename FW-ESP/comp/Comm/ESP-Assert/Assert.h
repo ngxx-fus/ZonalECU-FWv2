@@ -27,9 +27,9 @@ ZE_HEADER
     #define ZE_ASSERT_CORE(level, file, line, expr)
 #endif
 
-#define ZE_ASSERT_CRITICAL(expr) ZE_ASSERT_CORE(ZE_ASSERT_EVENT_CRITICAL, __FILE__, __LINE__, expr)
-#define ZE_ASSERT_MAJOR(expr)    ZE_ASSERT_CORE(ZE_ASSERT_EVENT_MAJOR, __FILE__, __LINE__, expr)
-#define ZE_ASSERT_MINOR(expr)    ZE_ASSERT_CORE(ZE_ASSERT_EVENT_MINOR, __FILE__, __LINE__, expr)
+#define ZE_ASSERT_CRITICAL(expr)    ZE_ASSERT_CORE(ZE_ASSERT_EVENT_CRITICAL, __FILE__, __LINE__, expr)
+#define ZE_ASSERT_MAJOR(expr)       ZE_ASSERT_CORE(ZE_ASSERT_EVENT_MAJOR, __FILE__, __LINE__, expr)
+#define ZE_ASSERT_MINOR(expr)       ZE_ASSERT_CORE(ZE_ASSERT_EVENT_MINOR, __FILE__, __LINE__, expr)
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/

@@ -21,20 +21,20 @@
  ********************************************************************************************************************************/
 
 #ifndef ZE_LOG_BUFFER_SIZE
-    #define ZE_LOG_BUFFER_SIZE       (256U)
+    #define ZE_LOG_BUFFER_SIZE          (256U)
 #endif
 
 #ifndef esp_rom_uart_putc
-    #define esp_rom_uart_putc(c)     esp_rom_output_putc(c)
+    #define esp_rom_uart_putc(c)        esp_rom_output_putc(c)
 #endif
 #ifndef esp_rom_uart_flush_tx
-    #define esp_rom_uart_flush_tx(u) esp_rom_output_flush_tx(u)
+    #define esp_rom_uart_flush_tx(u)    esp_rom_output_flush_tx(u)
 #endif
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_LOG_BUFFER_SIZE (256U)
+#define ZE_LOG_BUFFER_SIZE    (256U)
 
 /* EXPORTED VARIABLES ************************************************************************************************************
  ********************************************************************************************************************************/

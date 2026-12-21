@@ -18,21 +18,21 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define BYTE_INDEX(addr)        AND(UINTPTR(addr), 3U)
-#define BIT_INDEX(addr)         SHL(AND(UINTPTR(addr), 3U), 3U)
-#define WORD_BASE(addr)         AND(UINTPTR(addr), ~((uintptr_t)3U))
-#define x8                      << 3
-#define L                       0U
-#define H                       1U
-#define WORD_WIDTH              (0x20U)
-#define WORD_MAX                (UINT32_MAX)
-#define SPEED_UP_THRES          12U
+#define BYTE_INDEX(addr)           AND(UINTPTR(addr), 3U)
+#define BIT_INDEX(addr)            SHL(AND(UINTPTR(addr), 3U), 3U)
+#define WORD_BASE(addr)            AND(UINTPTR(addr), ~((uintptr_t)3U))
+#define x8                         << 3
+#define L                          0U
+#define H                          1U
+#define WORD_WIDTH                 (0x20U)
+#define WORD_MAX                   (UINT32_MAX)
+#define SPEED_UP_THRES             12U
 
 #ifndef ZE_MEM_USE_PLATFORM_ASM
     #if defined(ESP_PLATFORM) && (defined(__XTENSA__) || defined(CONFIG_IDF_TARGET_ESP32))
-        #define ZE_MEM_USE_PLATFORM_ASM 1
+        #define ZE_MEM_USE_PLATFORM_ASM    1
     #else
-        #define ZE_MEM_USE_PLATFORM_ASM 0
+        #define ZE_MEM_USE_PLATFORM_ASM    0
     #endif
 #endif
 
