@@ -33,35 +33,35 @@ HEADER_CPP
  ********************************************************************************************************************************/
 
 /** @brief  Flags byte of the SD header (Figure 5.3)                       [PRS_SOMEIPSD_00254] [00259] [00702] */
-#define SOMEIP_SD_FLAG_REBOOT        (0x80U)
-#define SOMEIP_SD_FLAG_UNICAST       (0x40U) /*!< Always sent as 1 [PRS_SOMEIPSD_00540] */
+#define SOMEIP_SD_FLAG_REBOOT              (0x80U)
+#define SOMEIP_SD_FLAG_UNICAST             (0x40U)        /*!< Always sent as 1 [PRS_SOMEIPSD_00540] */
 
 /** @brief  Byte 3 of an entry: number of options of run 1 (high nibble) and run 2 (low nibble) [PRS_SOMEIPSD_00268] */
-#define SOMEIP_SD_NUM_OPT1_SHIFT     (4U)
-#define SOMEIP_SD_NUM_OPT_MASK       (0x0FU)
+#define SOMEIP_SD_NUM_OPT1_SHIFT           (4U)
+#define SOMEIP_SD_NUM_OPT_MASK             (0x0FU)
 
 /** @brief  Counter of an eventgroup entry: low nibble of byte 13 [PRS_SOMEIPSD_00270] */
-#define SOMEIP_SD_COUNTER_MASK       (0x0FU)
+#define SOMEIP_SD_COUNTER_MASK             (0x0FU)
 
 /** @brief  TTL is 24 bit                                                           [PRS_SOMEIPSD_00268] [00356] */
-#define SOMEIP_SD_TTL_MASK           (0x00FFFFFFUL)
-#define SOMEIP_SD_TTL_STOP           (0x00000000UL) /*!< StopOffer, StopSubscribe, Nack [PRS_SOMEIPSD_00842] */
-#define SOMEIP_SD_TTL_INFINITE       (0x00FFFFFFUL) /*!< Valid until the next reboot */
-#define SOMEIP_SD_MS_PER_S           (1000UL)       /*!< TTL is in seconds, timers are in ms */
+#define SOMEIP_SD_TTL_MASK                 (0x00FFFFFFUL)
+#define SOMEIP_SD_TTL_STOP                 (0x00000000UL) /*!< StopOffer, StopSubscribe, Nack [PRS_SOMEIPSD_00842] */
+#define SOMEIP_SD_TTL_INFINITE             (0x00FFFFFFUL) /*!< Valid until the next reboot */
+#define SOMEIP_SD_MS_PER_S                 (1000UL)       /*!< TTL is in seconds, timers are in ms */
 
-/** @brief  Largest Subscribe TTL kept as a timer: TTL * 1000 ms stays below 2^31, the limit of the wrap-safe time
- *          compare. A longer TTL is kept as infinite (design choice, about 24.8 days) */
-#define SOMEIP_SD_TTL_MAX_TIMED_S    (0x7FFFFFFFUL / SOMEIP_SD_MS_PER_S)
+/** @brief   Largest Subscribe TTL kept as a timer: TTL * 1000 ms stays below 2^31, the limit of the wrap-safe time
+ *           compare. A longer TTL is kept as infinite (design choice, about 24.8 days) */
+#define SOMEIP_SD_TTL_MAX_TIMED_S          (0x7FFFFFFFUL / SOMEIP_SD_MS_PER_S)
 
-/** @brief  Largest REPETITIONS_MAX: the last timer is (1U << (REPETITIONS_MAX - 1)) * REPETITIONS_BASE_DELAY, and a shift
- *          by 32 or more is undefined for uint32_t [PRS_SOMEIPSD_00405] [00406] */
-#define SOMEIP_SD_REPETITIONS_MAX_LIMIT (31U)
+/** @brief   Largest REPETITIONS_MAX: the last timer is (1U << (REPETITIONS_MAX - 1)) * REPETITIONS_BASE_DELAY, and a shift
+ *           by 32 or more is undefined for uint32_t [PRS_SOMEIPSD_00405] [00406] */
+#define SOMEIP_SD_REPETITIONS_MAX_LIMIT    (31U)
 
 /** @brief  "Any" values of a Find entry [PRS_SOMEIPSD_00351] */
-#define SOMEIP_SD_MINOR_VERSION_ANY  (0xFFFFFFFFUL)
+#define SOMEIP_SD_MINOR_VERSION_ANY        (0xFFFFFFFFUL)
 
 /** @brief  Byte 3 of every option: discardable flag in bit 7, bits 6..0 reserved [PRS_SOMEIPSD_00273] */
-#define SOMEIP_SD_OPT_DISCARDABLE    (0x80U)
+#define SOMEIP_SD_OPT_DISCARDABLE          (0x80U)
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -87,8 +87,10 @@ enum e_someip_sd_size {
     SOMEIP_SD_OPT_IPV4_LENGTH     = 9,  /*!< Length field of IPv4 Endpoint / Multicast / SD Endpoint */
     SOMEIP_SD_OPT_IPV4_SIZE       = 12, /*!< = SOMEIP_SD_OPT_HEADER_SIZE + SOMEIP_SD_OPT_IPV4_LENGTH */
     SOMEIP_SD_OPT_LB_LENGTH       = 5,  /*!< Load Balancing [PRS_SOMEIPSD_00544] */
+
     /*! One Offer / StopOffer message: SOME/IP header + SD fields + 1 entry + 1 IPv4 Endpoint option (56 bytes) */
-    SOMEIP_SD_OFFER_MSG_SIZE = SOMEIP_HEADER_SIZE + SOMEIP_SD_PAYLOAD_MIN + SOMEIP_SD_ENTRY_SIZE + SOMEIP_SD_OPT_IPV4_SIZE,
+
+    SOMEIP_SD_OFFER_MSG_SIZE      = SOMEIP_HEADER_SIZE + SOMEIP_SD_PAYLOAD_MIN + SOMEIP_SD_ENTRY_SIZE + SOMEIP_SD_OPT_IPV4_SIZE,
 };
 
 /** @brief  Byte offsets inside the SD part, from the first payload byte */
@@ -155,13 +157,13 @@ enum e_someip_sd_l4_proto {
 
 /** @brief  Reserved and special identifiers (chapter 5.1.7) */
 enum e_someip_sd_special_id {
-    SOMEIP_SD_SERVICE_ID_ANY       = 0xFFFF, /*!< Find only: any service [PRS_SOMEIPSD_00825] */
-    SOMEIP_SD_INSTANCE_ID_ALL      = 0xFFFF, /*!< Find only, never in an eventgroup entry [PRS_SOMEIPSD_00270] */
-    SOMEIP_SD_MAJOR_VERSION_ANY    = 0xFF,   /*!< Find only [PRS_SOMEIPSD_00351] */
-    SOMEIP_SD_EVENTGROUP_ID_ALL    = 0xFFFF,
-    SOMEIP_SD_ID_RESERVED          = 0x0000, /*!< Service ID, Instance ID and Eventgroup ID 0 are reserved */
+    SOMEIP_SD_SERVICE_ID_ANY        = 0xFFFF, /*!< Find only: any service [PRS_SOMEIPSD_00825] */
+    SOMEIP_SD_INSTANCE_ID_ALL       = 0xFFFF, /*!< Find only, never in an eventgroup entry [PRS_SOMEIPSD_00270] */
+    SOMEIP_SD_MAJOR_VERSION_ANY     = 0xFF,   /*!< Find only [PRS_SOMEIPSD_00351] */
+    SOMEIP_SD_EVENTGROUP_ID_ALL     = 0xFFFF,
+    SOMEIP_SD_ID_RESERVED           = 0x0000, /*!< Service ID, Instance ID and Eventgroup ID 0 are reserved */
     SOMEIP_SD_SERVICE_ID_NON_SOMEIP = 0xFFFE, /*!< Non-SOME/IP service instances [PRS_SOMEIPSD_00515] */
-    SOMEIP_SD_SERVICE_ID_SD        = 0xFFFF, /*!< SOME/IP and SOME/IP-SD itself (Magic Cookie, SD) [PRS_SOMEIPSD_00515] */
+    SOMEIP_SD_SERVICE_ID_SD         = 0xFFFF, /*!< SOME/IP and SOME/IP-SD itself (Magic Cookie, SD) [PRS_SOMEIPSD_00515] */
 };
 
 /** @brief  Phase of one offered service instance (chapter 5.1.4.1, Figure 5.16) */
@@ -199,21 +201,21 @@ typedef struct st_someip_sd_entry {
  *  @note    endpoint is only valid for the IPv4 Endpoint, Multicast and SD Endpoint types. For other types
  *           p_raw points to the option inside the receive buffer, so it can be skipped or read later. */
 typedef struct st_someip_sd_option {
-    uint8_t const     *p_raw;          /*!< First byte (Length field) inside the receive buffer */
-    someip_endpoint_t  endpoint;       /*!< IPv4 options only */
-    uint16_t           length;         /*!< Length field: NOT counting Length and Type */
-    uint8_t            type;           /*!< Values: enum e_someip_sd_option_type */
-    uint8_t            is_discardable; /*!< 1 = may be ignored if the type is unknown [PRS_SOMEIPSD_00275] */
+    uint8_t const *p_raw;       /*!< First byte (Length field) inside the receive buffer */
+    someip_endpoint_t endpoint;       /*!< IPv4 options only */
+    uint16_t          length;         /*!< Length field: NOT counting Length and Type */
+    uint8_t           type;           /*!< Values: enum e_someip_sd_option_type */
+    uint8_t           is_discardable; /*!< 1 = may be ignored if the type is unknown [PRS_SOMEIPSD_00275] */
 } someip_sd_option_t;
 
 /** @brief   Zero-copy view of the SD part of a received message
  *  @warning Valid only while the receive buffer is alive. */
 typedef struct st_someip_sd_message {
-    uint8_t const *p_entries;   /*!< First entry */
-    uint8_t const *p_options;   /*!< First option */
-    uint32_t       entries_len; /*!< In bytes, multiple of SOMEIP_SD_ENTRY_SIZE */
-    uint32_t       options_len; /*!< In bytes */
-    uint8_t        flags;       /*!< SOMEIP_SD_FLAG_REBOOT, SOMEIP_SD_FLAG_UNICAST */
+    uint8_t const *p_entries; /*!< First entry */
+    uint8_t const *p_options; /*!< First option */
+    uint32_t entries_len; /*!< In bytes, multiple of SOMEIP_SD_ENTRY_SIZE */
+    uint32_t options_len; /*!< In bytes */
+    uint8_t  flags;       /*!< SOMEIP_SD_FLAG_REBOOT, SOMEIP_SD_FLAG_UNICAST */
 } someip_sd_message_t;
 
 /** @brief   Session ID and Reboot flag of one sending relation           [PRS_SOMEIPSD_00255] [00256] [00631]
@@ -227,7 +229,7 @@ typedef struct st_someip_sd_tx_session {
 typedef struct st_someip_sd_rx_session {
     someip_session_id_t session_id;
     uint8_t             reboot;
-    uint8_t             is_valid;   /*!< 0 = nothing received yet on this relation */
+    uint8_t             is_valid; /*!< 0 = nothing received yet on this relation */
 } someip_sd_rx_session_t;
 
 /** @brief   State of one peer (another SD instance, e.g. the CCU)
@@ -243,21 +245,21 @@ typedef struct st_someip_sd_peer {
 
 /** @brief  Eventgroup of an offered service: the events a subscriber receives */
 typedef struct st_someip_sd_eventgroup_cfg {
-    someip_event_id_t const *p_event_ids;   /*!< event_len entries, each configured in the publisher */
-    uint16_t                 event_len;
-    someip_eventgroup_id_t   eventgroup_id; /*!< Not 0x0000 and not 0xFFFF (chapter 5.1.7) */
+    someip_event_id_t const *p_event_ids; /*!< event_len entries, each configured in the publisher */
+    uint16_t               event_len;
+    someip_eventgroup_id_t eventgroup_id; /*!< Not 0x0000 and not 0xFFFF (chapter 5.1.7) */
 } someip_sd_eventgroup_cfg_t;
 
 /** @brief  One offered service instance (server service) */
 typedef struct st_someip_sd_service_cfg {
-    someip_sd_eventgroup_cfg_t const *p_eventgroups;  /*!< eventgroup_len entries */
-    someip_endpoint_t                 endpoint;       /*!< UDP endpoint of the service, also the event source [00380] */
-    uint32_t                          minor_version;
-    uint32_t                          offer_ttl_s;    /*!< TTL of Offer entries, not 0 [PRS_SOMEIPSD_00356] */
-    someip_service_id_t               service_id;
-    uint16_t                          instance_id;    /*!< Not 0x0000 and not 0xFFFF */
-    uint16_t                          eventgroup_len;
-    uint8_t                           major_version;  /*!< = interface version of the service [PRS_SOMEIPSD_00845] */
+    someip_sd_eventgroup_cfg_t const *p_eventgroups; /*!< eventgroup_len entries */
+    someip_endpoint_t   endpoint;      /*!< UDP endpoint of the service, also the event source [00380] */
+    uint32_t            minor_version;
+    uint32_t            offer_ttl_s;   /*!< TTL of Offer entries, not 0 [PRS_SOMEIPSD_00356] */
+    someip_service_id_t service_id;
+    uint16_t            instance_id;   /*!< Not 0x0000 and not 0xFFFF */
+    uint16_t            eventgroup_len;
+    uint8_t             major_version; /*!< = interface version of the service [PRS_SOMEIPSD_00845] */
 } someip_sd_service_cfg_t;
 
 /** @brief  Run time state of one offered service instance, one entry per someip_sd_service_cfg_t */
@@ -296,19 +298,19 @@ typedef struct st_someip_sd_timing_cfg {
 /** @brief   Configuration of the SD server
  *  @note    All tables and p_tx_buf must stay valid while SD is used. */
 typedef struct st_someip_sd_cfg {
-    someip_sd_service_cfg_t const *p_services;  /*!< service_len entries */
-    someip_sd_service_state_t *p_states;        /*!< service_len entries */
-    someip_sd_subscription_t *p_subs;           /*!< sub_len entries */
-    someip_sd_peer_t *p_peers;                  /*!< peer_len entries */
-    someip_publisher_t *p_pub;                  /*!< Publisher that sends the events of the eventgroups */
-    uint8_t *p_tx_buf;                          /*!< Holds one SD message */
-    someip_server_send_t send;                  /*!< Transport function, same type as the SOME/IP server */
-    someip_sd_rand_t rand;                      /*!< Random source for the delays */
-    void *p_ctx;                                /*!< Passed to send() and rand() */
-    someip_endpoint_t      local_sd_endpoint;   /*!< ZECU unicast IP, UDP, SD_PORT */
-    someip_endpoint_t      multicast_endpoint;  /*!< SD_MULTICAST_IP, UDP, SD_PORT [PRS_SOMEIPSD_00603] */
+    someip_sd_service_cfg_t const *p_services; /*!< service_len entries */
+    someip_sd_service_state_t *p_states;       /*!< service_len entries */
+    someip_sd_subscription_t *p_subs;          /*!< sub_len entries */
+    someip_sd_peer_t *p_peers;                 /*!< peer_len entries */
+    someip_publisher_t *p_pub;                 /*!< Publisher that sends the events of the eventgroups */
+    uint8_t *p_tx_buf;                         /*!< Holds one SD message */
+    someip_server_send_t   send;               /*!< Transport function, same type as the SOME/IP server */
+    someip_sd_rand_t       rand;               /*!< Random source for the delays */
+    void *p_ctx;                               /*!< Passed to send() and rand() */
+    someip_endpoint_t      local_sd_endpoint;  /*!< ZECU unicast IP, UDP, SD_PORT */
+    someip_endpoint_t      multicast_endpoint; /*!< SD_MULTICAST_IP, UDP, SD_PORT [PRS_SOMEIPSD_00603] */
     someip_sd_timing_cfg_t timing;
-    uint32_t               tx_buf_size;         /*!< At least SOMEIP_SD_OFFER_MSG_SIZE */
+    uint32_t               tx_buf_size;        /*!< At least SOMEIP_SD_OFFER_MSG_SIZE */
     uint16_t               service_len;
     uint16_t               sub_len;
     uint16_t               peer_len;
@@ -373,7 +375,7 @@ someip_result_t SOMEIP_SD_EncodeIpv4Option(IN uint8_t type, IN someip_endpoint_t
  *  @param   p_session Sending relation (multicast, or unicast to one peer)
  *  @param   p_flags   Flags byte to send, SOMEIP_SD_FLAG_UNICAST always set
  *  @note    A relation still at Session ID 0 (cleared, never used) starts as after power-on: 1 with Reboot 1.
- *  @retval  Session ID to write into the SOME/IP header, never 0 for valid parameters
+ *  @retval  Session                    ID to write into the SOME/IP header, never 0 for valid parameters
  *  @retval  SOMEIP_SESSION_ID_INACTIVE (0) A pointer is NULL */
 someip_session_id_t SOMEIP_SD_TxSessionNext(INOUT someip_sd_tx_session_t *p_session, OUT uint8_t *p_flags);
 
@@ -425,8 +427,7 @@ someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_
  *  @retval  SOMEIP_RES_E_PARAM     p_sd is NULL
  *  @retval  SOMEIP_RES_E_NOT_FOUND service_idx is not configured
  *  @retval  Other                  StopOffer could not be sent; the service is Down anyway */
-someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN bool is_up,
-                                          IN uint32_t now_ms);
+someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN bool is_up, IN uint32_t now_ms);
 
 /** @brief   Handle one received SD message (Find, Subscribe, StopSubscribe), answer it
  *  @param   p_sd         SD instance

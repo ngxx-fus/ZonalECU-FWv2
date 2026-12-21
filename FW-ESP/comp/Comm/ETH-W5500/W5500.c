@@ -31,16 +31,16 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define PRV_W5500_SPI_CLK_MAX_HZ (33300000U) /*!< Highest guaranteed SCLK (Datasheet 5.5) */
-#define PRV_W5500_POLL_STEP_US   (10U)       /*!< Busy-wait step while polling a register */
-#define PRV_W5500_BUF_KB_MAX     (16U)       /*!< Largest single socket buffer */
-#define PRV_W5500_KB_TO_BYTE     (1024U)
-#define PRV_W5500_TICK_US        (1000000U / (uint32_t)configTICK_RATE_HZ) /*!< One vTaskDelay(1) in us */
-#define PRV_W5500_STABLE_TRY_MAX (4U)        /*!< Tries to get 2 equal reads of Sn_TX_FSR / Sn_RX_RSR */
-#define PRV_W5500_MCAST_MAC0     (0x01U)     /*!< Multicast MAC = 01:00:5E + low 23 bits of the group IP (RFC 1112) */
-#define PRV_W5500_MCAST_MAC1     (0x00U)
-#define PRV_W5500_MCAST_MAC2     (0x5EU)
-#define PRV_W5500_MCAST_IP1_MSK  (0x7FU)     /*!< Bit 23 of the group IP is not mapped */
+#define PRV_W5500_SPI_CLK_MAX_HZ    (33300000U)                               /*!< Highest guaranteed SCLK (Datasheet 5.5) */
+#define PRV_W5500_POLL_STEP_US      (10U)                                     /*!< Busy-wait step while polling a register */
+#define PRV_W5500_BUF_KB_MAX        (16U)                                     /*!< Largest single socket buffer */
+#define PRV_W5500_KB_TO_BYTE        (1024U)
+#define PRV_W5500_TICK_US           (1000000U / (uint32_t)configTICK_RATE_HZ) /*!< One vTaskDelay(1) in us */
+#define PRV_W5500_STABLE_TRY_MAX    (4U)                                      /*!< Tries to get 2 equal reads of Sn_TX_FSR / Sn_RX_RSR */
+#define PRV_W5500_MCAST_MAC0        (0x01U)                                   /*!< Multicast MAC = 01:00:5E + low 23 bits of the group IP (RFC 1112) */
+#define PRV_W5500_MCAST_MAC1        (0x00U)
+#define PRV_W5500_MCAST_MAC2        (0x5EU)
+#define PRV_W5500_MCAST_IP1_MSK     (0x7FU)                                   /*!< Bit 23 of the group IP is not mapped */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -103,10 +103,8 @@ static ze_err_t prv_reg16_write(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t 
  *  @param   offset Offset of the MSB
  *  @param   p_val  Value in host order
  *  @retval  ZE_OK on success, or ESP-SPI error code */
-static ze_err_t prv_reg16_read(inout ze_w5500_ctrl_t rw_ptr p_ctrl,                                                              \
-                               in    uint8_t                bsb,                                                                 \
-                               in    uint16_t               offset,                                                              \
-                               out   uint16_t        rw_ptr p_val) {
+static ze_err_t prv_reg16_read(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t bsb, in uint16_t offset,
+                               out uint16_t rw_ptr p_val) {
     ze_hword_t hword = {0};
     ze_err_t err = ZE_SPI_HWordRead(&p_ctrl->spi, ZE_W5500_SPI_ADDR(offset, bsb, ZE_W5500_CTRL_RWB_READ), &hword);
 
@@ -126,12 +124,10 @@ static ze_err_t prv_reg16_read(inout ze_w5500_ctrl_t rw_ptr p_ctrl,             
  *  @param   offset  Offset of p_bytes[0]
  *  @param   p_bytes 4 bytes, p_bytes[0] first on the wire
  *  @retval  ZE_OK on success, or ESP-SPI error code */
-static ze_err_t prv_reg32_bytes_write(inout ze_w5500_ctrl_t rw_ptr p_ctrl,                                                       \
-                                      in    uint8_t                bsb,                                                          \
-                                      in    uint16_t               offset,                                                       \
-                                      in    uint8_t         ro_ptr p_bytes) {
+static ze_err_t prv_reg32_bytes_write(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t bsb, in uint16_t offset,
+                                      in uint8_t ro_ptr p_bytes) {
     ze_word_t word = {
-        .word = ((uint32_t)p_bytes[0] << 24U) | ((uint32_t)p_bytes[1] << 16U) | ((uint32_t)p_bytes[2] << 8U) | (uint32_t)p_bytes[3],
+        .word = ((uint32_t)p_bytes[0] << 24U) | ((uint32_t)p_bytes[1] << 16U) | ((uint32_t)p_bytes[2] << 8U) |(uint32_t)p_bytes[3],
     };
 
     /* ZE_SPI_WordWrite sends the MSB (p_bytes[0]) first */
@@ -144,10 +140,8 @@ static ze_err_t prv_reg32_bytes_write(inout ze_w5500_ctrl_t rw_ptr p_ctrl,      
  *  @param   offset  Offset of p_bytes[0]
  *  @param   p_bytes 4 bytes, p_bytes[0] = first byte on the wire
  *  @retval  ZE_OK on success, or ESP-SPI error code */
-static ze_err_t prv_reg32_bytes_read(inout ze_w5500_ctrl_t rw_ptr p_ctrl,                                                        \
-                                     in    uint8_t                bsb,                                                           \
-                                     in    uint16_t               offset,                                                        \
-                                     out   uint8_t         rw_ptr p_bytes) {
+static ze_err_t prv_reg32_bytes_read(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t bsb, in uint16_t offset,
+                                     out uint8_t rw_ptr p_bytes) {
     ze_word_t word = {0};
     ze_err_t err = ZE_SPI_WordRead(&p_ctrl->spi, ZE_W5500_SPI_ADDR(offset, bsb, ZE_W5500_CTRL_RWB_READ), &word);
 
@@ -189,12 +183,12 @@ static ze_err_t prv_mac_write(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t ro
 static uint32_t prv_poll_wait(in uint32_t waited_us) {
     /* Short wait: busy-wait one step */
     if (waited_us < ZE_W5500_CMD_TIMEOUT_US) {
-        esp_rom_delay_us(PRV_W5500_POLL_STEP_US);
+       esp_rom_delay_us(PRV_W5500_POLL_STEP_US);
         /* One step more */
         return waited_us + PRV_W5500_POLL_STEP_US;
     }
 
-    vTaskDelay(1);
+   vTaskDelay(1);
 
     /* One tick more */
     return waited_us + PRV_W5500_TICK_US;
@@ -207,11 +201,8 @@ static uint32_t prv_poll_wait(in uint32_t waited_us) {
  *  @param   expected   Value to wait for
  *  @param   timeout_us Upper bound of the wait
  *  @retval  ZE_OK when the value matched, ZE_ERR_TIMEOUT, or ESP-SPI error code */
-static ze_err_t prv_reg8_wait(inout ze_w5500_ctrl_t rw_ptr p_ctrl,                                                               \
-                              in    uint8_t                bsb,                                                                  \
-                              in    uint16_t               offset,                                                               \
-                              in    uint8_t                expected,                                                             \
-                              in    uint32_t               timeout_us) {
+static ze_err_t prv_reg8_wait(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t bsb, in uint16_t offset, in uint8_t expected,
+                              in uint32_t timeout_us) {
     uint8_t val = 0U;
     uint32_t waited_us = 0U;
     ze_err_t err = prv_reg8_read(p_ctrl, bsb, offset, &val);
@@ -240,10 +231,8 @@ static ze_err_t prv_reg8_wait(inout ze_w5500_ctrl_t rw_ptr p_ctrl,              
  *  @param   offset ZE_W5500_SN_TX_FSR or ZE_W5500_SN_RX_RSR
  *  @param   p_val  Stable value
  *  @retval  ZE_OK on success, ZE_ERR_TIMEOUT (never stable), or ESP-SPI error code */
-static ze_err_t prv_reg16_read_stable(inout ze_w5500_ctrl_t rw_ptr p_ctrl,                                                       \
-                                      in    uint8_t                bsb,                                                          \
-                                      in    uint16_t               offset,                                                       \
-                                      out   uint16_t        rw_ptr p_val) {
+static ze_err_t prv_reg16_read_stable(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t bsb, in uint16_t offset,
+                                      out uint16_t rw_ptr p_val) {
     ze_err_t err = ZE_OK;
     uint16_t first = 0U;
     uint16_t second = 0U;
@@ -339,7 +328,7 @@ static ze_err_t prv_open_check(in ze_w5500_ctrl_t ro_ptr p_ctrl) {
 /** @brief   Entry check of the socket APIs: driver opened, index in range, socket has a buffer
  *  @param   p_ctrl   Control block
  *  @param   sock_idx Socket index
- *  @retval  ZE_OK, ZE_ERR_INVALID_ARG, ZE_ERR_NOT_OPENED or ZE_W5500_ERR_SOCK */
+ *  @return  ZE_OK, ZE_ERR_INVALID_ARG, ZE_ERR_NOT_OPENED or ZE_W5500_ERR_SOCK */
 static ze_err_t prv_sock_check(in ze_w5500_ctrl_t ro_ptr p_ctrl, in uint8_t sock_idx) {
     ze_err_t err = prv_open_check(p_ctrl);
 
@@ -518,9 +507,9 @@ static ze_err_t prv_chip_reset(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in ze_w5500_
             return err;
         }
 
-        esp_rom_delay_us(ZE_W5500_RST_LOW_US);
+       esp_rom_delay_us(ZE_W5500_RST_LOW_US);
         err = ZE_GPIO_PinSet((uint32_t)p_cfg->pin_rst, ZE_STAT_HIGH);
-        esp_rom_delay_us(ZE_W5500_PLL_LOCK_US);
+       esp_rom_delay_us(ZE_W5500_PLL_LOCK_US);
 
         /* SPI is usable only after the PLL lock wait */
         return err;
@@ -536,7 +525,7 @@ static ze_err_t prv_chip_reset(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in ze_w5500_
 
     /* Poll MR.RST until the chip clears it, bounded by the PLL lock time */
     while ((0U != (mode_reg & (uint8_t)ZE_W5500_MR_RST)) && (waited_us < ZE_W5500_PLL_LOCK_US)) {
-        esp_rom_delay_us(PRV_W5500_POLL_STEP_US);
+       esp_rom_delay_us(PRV_W5500_POLL_STEP_US);
         waited_us += PRV_W5500_POLL_STEP_US;
         err = prv_reg8_read(p_ctrl, ZE_W5500_BSB_COMMON, ZE_W5500_REG_MR, &mode_reg);
 
@@ -1318,9 +1307,9 @@ ze_err_t ZE_W5500_UDPSendTo(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock
 
     /* 5. Payload in one DMA frame. The W5500 wraps tx_wr inside the socket buffer by itself */
     if (ZE_OK == err) {
-        err = ZE_SPI_BytesWrite(&p_ctrl->spi,
-                                ZE_W5500_SPI_ADDR(tx_wr, ZE_W5500_BSB_SOCK(sock_idx, ZE_W5500_BLK_SOCK_TX), ZE_W5500_CTRL_RWB_WRITE),
-                                p_data, len);
+        err = ZE_SPI_BytesWrite(
+            &p_ctrl->spi, ZE_W5500_SPI_ADDR(tx_wr, ZE_W5500_BSB_SOCK(sock_idx, ZE_W5500_BLK_SOCK_TX), ZE_W5500_CTRL_RWB_WRITE),
+            p_data, len);
     }
 
     /* 6. Move the write pointer past the payload (16-bit overflow is intended) */
@@ -1445,7 +1434,7 @@ ze_err_t ZE_W5500_UDPRecvFrom(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t so
     /* 4. Payload in one DMA frame, only if it fits. The W5500 wraps the offset inside the socket buffer by itself */
     if ((0U != data_len) && (data_len <= buf_size)) {
         err = ZE_SPI_BytesRead(&p_ctrl->spi,
-                               ZE_W5500_SPI_ADDR((uint16_t)(rx_rd + ZE_W5500_UDP_HDR_SIZE), rx_bsb, ZE_W5500_CTRL_RWB_READ),
+                              ZE_W5500_SPI_ADDR((uint16_t)(rx_rd + ZE_W5500_UDP_HDR_SIZE), rx_bsb, ZE_W5500_CTRL_RWB_READ),
                                p_buf, data_len);
     }
 

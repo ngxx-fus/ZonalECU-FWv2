@@ -17,8 +17,8 @@
 /* GUARD/BEGIN *******************************************************************************************************************
  ********************************************************************************************************************************/
 
-#ifndef __W5500_H__
-#define __W5500_H__
+#ifndef __ETH_W5500_W5500_H__
+#define __ETH_W5500_W5500_H__
 
 /* INCLUDES **********************************************************************************************************************
  ********************************************************************************************************************************/
@@ -40,44 +40,45 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_SOCK_NUM        (8U)
-#define ZE_W5500_MAC_SIZE        (6U)
-#define ZE_W5500_IPV4_SIZE       (4U)
-#define ZE_W5500_BUF_TOTAL_KB    (16U)           /*!< TX and RX each: sum of all socket sizes must not exceed this */
-#define ZE_W5500_VERSION         (0x04U)         /*!< VERSIONR always reads 0x04 */
-#define ZE_W5500_RST_LOW_US      (500U)          /*!< RSTn low time, at least 500 us */
-#define ZE_W5500_PLL_LOCK_US     (1000U)         /*!< RSTn high to PLL lock, at most 1 ms (Reset Cycle Time, 5.5) */
-#define ZE_W5500_PLL_CLK_HZ      (150000000U)    /*!< Internal PLL_CLK, base of INTLEVEL */
-#define ZE_W5500_UDP_HDR_SIZE    (8U)            /*!< RX buffer header per UDP packet: IP (4) + port (2) + length (2) */
-#define ZE_W5500_UDP_MAX_SIZE    (1472U)         /*!< Largest UDP payload in one 1500-byte Ethernet frame (no IP fragment) */
-#define ZE_W5500_MCAST_IP_MIN    (224U)          /*!< First byte of an IPv4 multicast group: 224..239 (RFC 5771) */
-#define ZE_W5500_MCAST_IP_MAX    (239U)
+#define ZE_W5500_SOCK_NUM           (8U)
+#define ZE_W5500_MAC_SIZE           (6U)
+#define ZE_W5500_IPV4_SIZE          (4U)
+#define ZE_W5500_BUF_TOTAL_KB       (16U)           /*!< TX and RX each: sum of all socket sizes must not exceed this */
+#define ZE_W5500_VERSION            (0x04U)         /*!< VERSIONR always reads 0x04 */
+#define ZE_W5500_RST_LOW_US         (500U)          /*!< RSTn low time, at least 500 us */
+#define ZE_W5500_PLL_LOCK_US        (1000U)         /*!< RSTn high to PLL lock, at most 1 ms (Reset Cycle Time, 5.5) */
+#define ZE_W5500_PLL_CLK_HZ         (150000000U)    /*!< Internal PLL_CLK, base of INTLEVEL */
+#define ZE_W5500_UDP_HDR_SIZE       (8U)            /*!< RX buffer header per UDP packet: IP (4) + port (2) + length (2) */
+#define ZE_W5500_UDP_MAX_SIZE       (1472U)         /*!< Largest UDP payload in one 1500-byte Ethernet frame (no IP fragment) */
+#define ZE_W5500_MCAST_IP_MIN       (224U)          /*!< First byte of an IPv4 multicast group: 224..239 (RFC 5771) */
+#define ZE_W5500_MCAST_IP_MAX       (239U)
 
 #ifndef ZE_W5500_CMD_TIMEOUT_US
-    #define ZE_W5500_CMD_TIMEOUT_US  (1000U)         /*!< Wait for Sn_CR == 0 (command accepted) and Sn_SR change */
+    #define ZE_W5500_CMD_TIMEOUT_US     (1000U)         /*!< Wait for Sn_CR == 0 (command accepted) and Sn_SR change */
 #endif
 
 /* SEND timeout: wait for Sn_IR SEND_OK / TIMEOUT after SEND. Must exceed ARPTO = RTR x 0.1 ms x (RCR + 1)
  * (Datasheet 4.1 RCR), 1.8 s with the reset values RTR = 2000, RCR = 8. Lower RTR / RCR to fail faster. */
 #ifndef ZE_W5500_SEND_TIMEOUT_US
-    #define ZE_W5500_SEND_TIMEOUT_US (2000000U)
+    #define ZE_W5500_SEND_TIMEOUT_US    (2000000U)
 #endif
 
 /* Board wiring, default values for ze_w5500_cfg_t (SPI host = SPI2_HOST on both chips) */
 #ifdef CONFIG_IDF_TARGET_ESP32
-    #define ZE_W5500_PIN_MISO        (12)            /*!< HSPI IO_MUX Q. GPIO12 is a strapping pin (MTDI, flash voltage): keep it low at boot */
-    #define ZE_W5500_PIN_MOSI        (13)            /*!< HSPI IO_MUX D */
-    #define ZE_W5500_PIN_SCLK        (14)            /*!< HSPI IO_MUX CLK */
-    #define ZE_W5500_PIN_CS          (15)            /*!< HSPI IO_MUX CS0 */
-    #define ZE_W5500_PIN_INT         (26)
-    #define ZE_W5500_PIN_RST         (27)
+    #define ZE_W5500_PIN_MISO                                                                                                        \
+        (12) /*!< HSPI IO_MUX Q. GPIO12 is a strapping pin (MTDI, flash voltage): keep it low at boot */
+    #define ZE_W5500_PIN_MOSI           (13)            /*!< HSPI IO_MUX D */
+    #define ZE_W5500_PIN_SCLK           (14)            /*!< HSPI IO_MUX CLK */
+    #define ZE_W5500_PIN_CS             (15)            /*!< HSPI IO_MUX CS0 */
+    #define ZE_W5500_PIN_INT            (26)
+    #define ZE_W5500_PIN_RST            (27)
 #else
-    #define ZE_W5500_PIN_MISO        (13)            /*!< FSPI IO_MUX Q */
-    #define ZE_W5500_PIN_MOSI        (11)            /*!< FSPI IO_MUX D */
-    #define ZE_W5500_PIN_SCLK        (12)            /*!< FSPI IO_MUX CLK */
-    #define ZE_W5500_PIN_CS          (10)            /*!< FSPI IO_MUX CS0 */
-    #define ZE_W5500_PIN_INT         (ZE_SPI_PIN_NC) /*!< @todo ESP32-S3 board wiring not decided */
-    #define ZE_W5500_PIN_RST         (ZE_SPI_PIN_NC) /*!< @todo ESP32-S3 board wiring not decided */
+    #define ZE_W5500_PIN_MISO           (13)            /*!< FSPI IO_MUX Q */
+    #define ZE_W5500_PIN_MOSI           (11)            /*!< FSPI IO_MUX D */
+    #define ZE_W5500_PIN_SCLK           (12)            /*!< FSPI IO_MUX CLK */
+    #define ZE_W5500_PIN_CS             (10)            /*!< FSPI IO_MUX CS0 */
+    #define ZE_W5500_PIN_INT            (ZE_SPI_PIN_NC) /*!< @todo ESP32-S3 board wiring not decided */
+    #define ZE_W5500_PIN_RST            (ZE_SPI_PIN_NC) /*!< @todo ESP32-S3 board wiring not decided */
 #endif
 
 /* DEFINITIONS *******************************************************************************************************************
@@ -215,9 +216,10 @@ ze_err_t ZE_W5500_UDPOpen(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_i
  *  @param   port               Source port and group port in host order (e.g. SD_PORT 30490)
  *  @param   p_group_ip         Multicast group IPv4 224.0.0.0..239.255.255.255, network order
  *  @param   is_unicast_blocked 1 = Sn_MR.UCASTB: only group datagrams are received, 0 = unicast to port too
- *  @retval  ZE_OK on success
+ *  @retval  ZE_OK              on success
  *  @retval  ZE_ERR_INVALID_ARG p_group_ip NULL or not multicast, or port 0
- *  @retval  ZE_W5500_ERR_SOCK, ZE_ERR_TIMEOUT (Sn_SR never became SOCK_UDP), or error code */
+ *  @retval  ZE_W5500_ERR_SOCK  bad index or no buffer
+ *  @retval  ZE_ERR_TIMEOUT     Sn_SR never became SOCK_UDP, or another error code */
 ze_err_t ZE_W5500_UDPOpenMulticast(inout ze_w5500_ctrl_t rw_ptr p_ctrl, in uint8_t sock_idx, in uint16_t port,
                                    in uint8_t ro_ptr p_group_ip, in uint8_t is_unicast_blocked);
 
@@ -265,7 +267,7 @@ ZE_FOOTER
 /* GUARD/END *********************************************************************************************************************
  ********************************************************************************************************************************/
 
-#endif /* __W5500_H__ */
+#endif /* __ETH_W5500_W5500_H__ */
 
 /* EOF ***************************************************************************************************************************
  ********************************************************************************************************************************/

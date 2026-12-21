@@ -1,3 +1,5 @@
+
+
 /* INCLUDES **********************************************************************************************************************
  ********************************************************************************************************************************/
 
@@ -13,27 +15,27 @@
 /* PRIVATE FUNCTIONS *************************************************************************************************************
  ********************************************************************************************************************************/
 
-static bool prv_is_table_valid(IN void *p_table, IN uint16_t len);
+static bool prv_is_table_valid     (IN void *p_table, IN uint16_t len);
 static bool prv_is_timing_cfg_valid(IN someip_sd_timing_cfg_t *p_timing);
 static bool prv_is_service_cfg_valid(IN someip_sd_service_cfg_t *p_service, IN someip_publisher_t *p_pub,
                                      IN someip_sd_timing_cfg_t *p_timing);
-static uint32_t prv_rand_in_range(INOUT someip_sd_t *p_sd, IN uint32_t min_ms, IN uint32_t max_ms);
-static void prv_enter_initial_wait(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
-static void prv_remove_subscription(INOUT someip_sd_t *p_sd, INOUT someip_sd_subscription_t *p_sub);
+static uint32_t prv_rand_in_range      (INOUT someip_sd_t *p_sd, IN uint32_t min_ms, IN uint32_t max_ms);
+static void     prv_enter_initial_wait (INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
+static void     prv_remove_subscription(INOUT someip_sd_t *p_sd, INOUT someip_sd_subscription_t *p_sub);
 static someip_result_t prv_send_entry(INOUT someip_sd_t *p_sd, IN someip_sd_entry_t *p_entry, IN someip_endpoint_t *p_option,
                                       IN someip_endpoint_t *p_dst, INOUT someip_sd_tx_session_t *p_session);
 static someip_result_t prv_send_offer(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t ttl_s,
                                       IN someip_endpoint_t *p_dst, INOUT someip_sd_tx_session_t *p_session);
 static someip_result_t prv_send_subscribe_ack(INOUT someip_sd_t *p_sd, IN someip_sd_entry_t *p_subscribe, IN uint32_t ttl_s,
                                               INOUT someip_sd_peer_t *p_peer);
-static bool prv_is_due(IN uint32_t now_ms, IN uint32_t due_ms);
-static void prv_enter_main(INOUT someip_sd_service_state_t *p_state, IN uint32_t cyclic_ms, IN uint32_t now_ms);
-static someip_result_t prv_run_phase(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
-static someip_result_t prv_run_answer(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
-static bool prv_is_same_endpoint(IN someip_endpoint_t *p_a, IN someip_endpoint_t *p_b);
+static bool            prv_is_due          (IN uint32_t now_ms, IN uint32_t due_ms);
+static void            prv_enter_main      (INOUT someip_sd_service_state_t *p_state, IN uint32_t cyclic_ms, IN uint32_t now_ms);
+static someip_result_t prv_run_phase       (INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
+static someip_result_t prv_run_answer      (INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms);
+static bool            prv_is_same_endpoint(IN someip_endpoint_t *p_a, IN someip_endpoint_t *p_b);
 static someip_sd_peer_t *prv_get_peer(INOUT someip_sd_t *p_sd, IN someip_sd_message_t *p_msg, IN someip_endpoint_t *p_src);
 static void prv_remove_peer_subscriptions(INOUT someip_sd_t *p_sd, IN someip_sd_peer_t *p_peer);
-static bool prv_is_find_match(IN someip_sd_service_cfg_t *p_service, IN someip_sd_entry_t *p_entry);
+static bool prv_is_find_match            (IN someip_sd_service_cfg_t *p_service, IN someip_sd_entry_t *p_entry);
 static bool prv_find_eventgroup(IN someip_sd_t *p_sd, IN someip_sd_entry_t *p_entry, OUT uint16_t *p_service_idx,
                                 OUT uint16_t *p_eventgroup_idx);
 static someip_result_t prv_get_udp_endpoint(IN someip_sd_message_t *p_msg, IN someip_sd_entry_t *p_entry,
@@ -92,10 +94,10 @@ static bool prv_is_timing_cfg_valid(IN someip_sd_timing_cfg_t *p_timing) {
 
 static bool prv_is_service_cfg_valid(IN someip_sd_service_cfg_t *p_service, IN someip_publisher_t *p_pub,
                                      IN someip_sd_timing_cfg_t *p_timing) {
-    someip_sd_eventgroup_cfg_t const *p_eg      = NULL;
-    uint16_t                          eg        = 0U;
-    uint32_t                          cyclic_ms = p_timing->cyclic_offer_delay_ms;
-    uint32_t                          rep_gap_ms;
+    someip_sd_eventgroup_cfg_t const *p_eg = NULL;
+    uint16_t eg = 0U;
+    uint32_t cyclic_ms = p_timing->cyclic_offer_delay_ms;
+    uint32_t rep_gap_ms;
 
     /* Service ID 0x0000 reserved, 0xFFFE non-SOME/IP, 0xFFFF SOME/IP and SD itself [PRS_SOMEIPSD_00515] */
     if (((someip_service_id_t)SOMEIP_SD_ID_RESERVED == p_service->service_id) ||
@@ -191,7 +193,7 @@ static bool prv_is_service_cfg_valid(IN someip_sd_service_cfg_t *p_service, IN s
 }
 
 static uint32_t prv_rand_in_range(INOUT someip_sd_t *p_sd, IN uint32_t min_ms, IN uint32_t max_ms) {
-    uint32_t span  = (max_ms - min_ms) + 1U;
+    uint32_t span = (max_ms - min_ms) + 1U;
     uint32_t value = p_sd->cfg.rand(p_sd->cfg.p_ctx);
 
     /* min = 0 and max = UINT32_MAX: span wrapped to 0, every random value is in range */
@@ -206,11 +208,11 @@ static uint32_t prv_rand_in_range(INOUT someip_sd_t *p_sd, IN uint32_t min_ms, I
 
 static void prv_enter_initial_wait(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms) {
     someip_sd_service_state_t *p_state = &p_sd->cfg.p_states[service_idx];
-    someip_sd_timing_cfg_t    *p_timing = &p_sd->cfg.timing;
+    someip_sd_timing_cfg_t *p_timing = &p_sd->cfg.timing;
 
     /* Own random delay per service [PRS_SOMEIPSD_00399] [00401] [00805]; wrap of timer_ms is fine (compared by difference) */
-    p_state->phase    = SOMEIP_SD_PHASE_INITIAL_WAIT;
-    p_state->run      = 0U;
+    p_state->phase = SOMEIP_SD_PHASE_INITIAL_WAIT;
+    p_state->run = 0U;
     p_state->timer_ms = now_ms + prv_rand_in_range(p_sd, p_timing->initial_delay_min_ms, p_timing->initial_delay_max_ms);
 
     /* A Find answered before the restart is not owed any more: Find in Initial Wait is ignored [PRS_SOMEIPSD_00839] */
@@ -218,9 +220,9 @@ static void prv_enter_initial_wait(INOUT someip_sd_t *p_sd, IN uint16_t service_
 }
 
 static void prv_remove_subscription(INOUT someip_sd_t *p_sd, INOUT someip_sd_subscription_t *p_sub) {
-    someip_sd_service_cfg_t const    *p_service = &p_sd->cfg.p_services[p_sub->service_idx];
-    someip_sd_eventgroup_cfg_t const *p_eg      = &p_service->p_eventgroups[p_sub->eventgroup_idx];
-    uint16_t                          ev        = 0U;
+    someip_sd_service_cfg_t const *p_service = &p_sd->cfg.p_services[p_sub->service_idx];
+    someip_sd_eventgroup_cfg_t const *p_eg = &p_service->p_eventgroups[p_sub->eventgroup_idx];
+    uint16_t ev = 0U;
 
     /* Stop every event of the eventgroup for this client. p_pub is not NULL: Init checks it for eventgroups */
     for (ev = 0U; ev < p_eg->event_len; ev++) {
@@ -234,16 +236,16 @@ static void prv_remove_subscription(INOUT someip_sd_t *p_sd, INOUT someip_sd_sub
 
 static someip_result_t prv_send_entry(INOUT someip_sd_t *p_sd, IN someip_sd_entry_t *p_entry, IN someip_endpoint_t *p_option,
                                       IN someip_endpoint_t *p_dst, INOUT someip_sd_tx_session_t *p_session) {
-    uint8_t        *p_payload   = &p_sd->cfg.p_tx_buf[SOMEIP_HEADER_SIZE];
-    uint32_t        ofs_options = (uint32_t)SOMEIP_SD_OFS_ENTRIES + (uint32_t)SOMEIP_SD_ENTRY_SIZE;
-    uint32_t        options_len = (NULL == p_option) ? 0U : (uint32_t)SOMEIP_SD_OPT_IPV4_SIZE;
-    uint32_t        payload_len = (uint32_t)SOMEIP_SD_PAYLOAD_MIN + (uint32_t)SOMEIP_SD_ENTRY_SIZE + options_len;
+    uint8_t *p_payload = &p_sd->cfg.p_tx_buf[SOMEIP_HEADER_SIZE];
+    uint32_t ofs_options = (uint32_t)SOMEIP_SD_OFS_ENTRIES + (uint32_t)SOMEIP_SD_ENTRY_SIZE;
+    uint32_t options_len = (NULL == p_option) ? 0U : (uint32_t)SOMEIP_SD_OPT_IPV4_SIZE;
+    uint32_t payload_len = (uint32_t)SOMEIP_SD_PAYLOAD_MIN + (uint32_t)SOMEIP_SD_ENTRY_SIZE + options_len;
     someip_header_t hdr;
-    uint8_t         flags = 0U;
-    someip_result_t res   = SOMEIP_RES_OK;
+    uint8_t flags = 0U;
+    someip_result_t res = SOMEIP_RES_OK;
 
     /* Entries array: one entry */
-    SOMEIP_WriteU32Be(&p_payload[SOMEIP_SD_OFS_ENTRIES_LENGTH], (uint32_t)SOMEIP_SD_ENTRY_SIZE);
+   SOMEIP_WriteU32Be(&p_payload[SOMEIP_SD_OFS_ENTRIES_LENGTH], (uint32_t)SOMEIP_SD_ENTRY_SIZE);
     res = SOMEIP_SD_EncodeEntry(p_entry, &p_payload[SOMEIP_SD_OFS_ENTRIES]);
     if (SOMEIP_RES_OK != res) {
         /* Entry not encoded */
@@ -251,7 +253,7 @@ static someip_result_t prv_send_entry(INOUT someip_sd_t *p_sd, IN someip_sd_entr
     }
 
     /* Options array: empty, or one IPv4 Endpoint option */
-    SOMEIP_WriteU32Be(&p_payload[ofs_options], options_len);
+   SOMEIP_WriteU32Be(&p_payload[ofs_options], options_len);
     if (NULL != p_option) {
         res = SOMEIP_SD_EncodeIpv4Option((uint8_t)SOMEIP_SD_OPT_IPV4_ENDPOINT, p_option,
                                          &p_payload[ofs_options + (uint32_t)SOMEIP_SD_ARRAY_LENGTH_SIZE]);
@@ -263,20 +265,20 @@ static someip_result_t prv_send_entry(INOUT someip_sd_t *p_sd, IN someip_sd_entr
 
     /* Session ID is taken last, when nothing else can fail before the send: one per message sent [PRS_SOMEIPSD_00157] */
     (void)memset(&hdr, 0, sizeof(hdr));
-    hdr.session_id                         = SOMEIP_SD_TxSessionNext(p_session, &flags);
-    p_payload[SOMEIP_SD_OFS_FLAGS]         = flags;
+    hdr.session_id = SOMEIP_SD_TxSessionNext(p_session, &flags);
+    p_payload[SOMEIP_SD_OFS_FLAGS] = flags;
     (void)memset(&p_payload[SOMEIP_SD_OFS_RESERVED], 0, (size_t)SOMEIP_SD_FLAGS_RESERVED_SIZE - 1U);
 
     /* SOME/IP header of every SD message [PRS_SOMEIPSD_00251] */
-    hdr.service_id        = (someip_service_id_t)SOMEIP_SD_SERVICE_ID;
-    hdr.method_id         = (someip_method_id_t)SOMEIP_SD_METHOD_ID;
-    hdr.length            = (someip_length_t)SOMEIP_HEADER_PART2_SIZE + payload_len;
-    hdr.client_id         = (someip_client_id_t)SOMEIP_SD_CLIENT_ID;
-    hdr.protocol_version  = (someip_protocol_version_t)SOMEIP_PROTOCOL_VERSION;
+    hdr.service_id = (someip_service_id_t)SOMEIP_SD_SERVICE_ID;
+    hdr.method_id = (someip_method_id_t)SOMEIP_SD_METHOD_ID;
+    hdr.length = (someip_length_t)SOMEIP_HEADER_PART2_SIZE + payload_len;
+    hdr.client_id = (someip_client_id_t)SOMEIP_SD_CLIENT_ID;
+    hdr.protocol_version = (someip_protocol_version_t)SOMEIP_PROTOCOL_VERSION;
     hdr.interface_version = (someip_interface_version_t)SOMEIP_SD_INTERFACE_VERSION;
-    hdr.message_type      = (someip_message_type_t)SOMEIP_MT_NOTIFICATION;
-    hdr.return_code       = (someip_return_code_t)SOMEIP_E_OK;
-    res                   = SOMEIP_HeaderEncode(&hdr, p_sd->cfg.p_tx_buf, p_sd->cfg.tx_buf_size);
+    hdr.message_type = (someip_message_type_t)SOMEIP_MT_NOTIFICATION;
+    hdr.return_code = (someip_return_code_t)SOMEIP_E_OK;
+    res = SOMEIP_HeaderEncode(&hdr, p_sd->cfg.p_tx_buf, p_sd->cfg.tx_buf_size);
     if (SOMEIP_RES_OK != res) {
         /* Header not encoded */
         return res;
@@ -289,18 +291,18 @@ static someip_result_t prv_send_entry(INOUT someip_sd_t *p_sd, IN someip_sd_entr
 static someip_result_t prv_send_offer(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t ttl_s,
                                       IN someip_endpoint_t *p_dst, INOUT someip_sd_tx_session_t *p_session) {
     someip_sd_service_cfg_t const *p_service = &p_sd->cfg.p_services[service_idx];
-    someip_sd_entry_t              entry;
+    someip_sd_entry_t entry;
 
     /* Offer entry, fields as in [PRS_SOMEIPSD_00356]; TTL 0 makes it a StopOffer, all else the same [00364].
      * Run 1 = option 0, the IPv4 Endpoint of the service [00357]; a StopOffer references the same option [00840] */
     (void)memset(&entry, 0, sizeof(entry));
-    entry.type          = (uint8_t)SOMEIP_SD_ENTRY_OFFER_SERVICE;
-    entry.index1        = 0U;
-    entry.num_opt1      = 1U;
-    entry.service_id    = p_service->service_id;
-    entry.instance_id   = p_service->instance_id;
+    entry.type = (uint8_t)SOMEIP_SD_ENTRY_OFFER_SERVICE;
+    entry.index1 = 0U;
+    entry.num_opt1 = 1U;
+    entry.service_id = p_service->service_id;
+    entry.instance_id = p_service->instance_id;
     entry.major_version = p_service->major_version;
-    entry.ttl_s         = ttl_s;
+    entry.ttl_s = ttl_s;
     entry.minor_version = p_service->minor_version;
 
     /* One message: Offer entry + IPv4 Endpoint option */
@@ -314,13 +316,13 @@ static someip_result_t prv_send_subscribe_ack(INOUT someip_sd_t *p_sd, IN someip
     /* Ack: Service, Instance, Major, Eventgroup, TTL and Counter as in the Subscribe [PRS_SOMEIPSD_00391].
      * Nack: the same with TTL 0 [00394]. No option: events are not sent by multicast [00392] */
     (void)memset(&entry, 0, sizeof(entry));
-    entry.type          = (uint8_t)SOMEIP_SD_ENTRY_SUBSCRIBE_ACK;
-    entry.service_id    = p_subscribe->service_id;
-    entry.instance_id   = p_subscribe->instance_id;
+    entry.type = (uint8_t)SOMEIP_SD_ENTRY_SUBSCRIBE_ACK;
+    entry.service_id = p_subscribe->service_id;
+    entry.instance_id = p_subscribe->instance_id;
     entry.major_version = p_subscribe->major_version;
     entry.eventgroup_id = p_subscribe->eventgroup_id;
-    entry.counter       = p_subscribe->counter;
-    entry.ttl_s         = ttl_s;
+    entry.counter = p_subscribe->counter;
+    entry.ttl_s = ttl_s;
 
     /* Unicast to the SD endpoint of the client, on its own session counter [PRS_SOMEIPSD_00160] */
     return prv_send_entry(p_sd, &entry, NULL, &p_peer->sd_endpoint, &p_peer->tx_unicast);
@@ -334,59 +336,59 @@ static bool prv_is_due(IN uint32_t now_ms, IN uint32_t due_ms) {
 static void prv_enter_main(INOUT someip_sd_service_state_t *p_state, IN uint32_t cyclic_ms, IN uint32_t now_ms) {
     /* First Offer of the Main Phase after 1 * CYCLIC_OFFER_DELAY [PRS_SOMEIPSD_00411] (text kept over Figure 5.16,
      * which sends at once) */
-    p_state->phase    = SOMEIP_SD_PHASE_MAIN;
+    p_state->phase = SOMEIP_SD_PHASE_MAIN;
     p_state->timer_ms = now_ms + cyclic_ms;
 }
 
 static someip_result_t prv_run_phase(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms) {
-    someip_sd_service_state_t    *p_state      = &p_sd->cfg.p_states[service_idx];
-    someip_sd_timing_cfg_t const *p_timing     = &p_sd->cfg.timing;
-    bool                          is_offer_due = false;
+    someip_sd_service_state_t *p_state = &p_sd->cfg.p_states[service_idx];
+    someip_sd_timing_cfg_t const *p_timing = &p_sd->cfg.timing;
+    bool is_offer_due = false;
 
     /* Timer of the phase expired (Figure 5.16). State changes first, so a failed send does not repeat every call */
     switch (p_state->phase) {
-    case SOMEIP_SD_PHASE_INITIAL_WAIT:
-        /* First Offer [PRS_SOMEIPSD_00404] */
-        is_offer_due = true;
-
-        /* REPETITIONS_MAX = 0: straight to the Main Phase [PRS_SOMEIPSD_00409] */
-        if (0U == p_timing->repetitions_max) {
-            prv_enter_main(p_state, p_timing->cyclic_offer_delay_ms, now_ms);
-        } else {
-            /* Repetition Phase: run = 0, timer (2^0) * BASE [PRS_SOMEIPSD_00405] */
-            p_state->phase    = SOMEIP_SD_PHASE_REPETITION;
-            p_state->run      = 0U;
-            p_state->timer_ms = now_ms + p_timing->repetitions_base_delay_ms;
-        }
-        break;
-
-    case SOMEIP_SD_PHASE_REPETITION:
-        /* REPETITIONS_MAX Offers, the delay doubles after each [PRS_SOMEIPSD_00406] [00407] */
-        is_offer_due = true;
-        p_state->run++;
-
-        /* Last repetition sent: Main Phase at once, no extra (2^REPETITIONS_MAX) * BASE wait, as in example
-         * [PRS_SOMEIPSD_00416]. Text [00411] then waits CYCLIC_OFFER_DELAY: Figure 5.16 would add both gaps */
-        if (p_state->run >= p_timing->repetitions_max) {
-            /* Enter the Main Phase [PRS_SOMEIPSD_00410] */
-            prv_enter_main(p_state, p_timing->cyclic_offer_delay_ms, now_ms);
-        } else {
-            /* Next repetition after (2^run) * BASE. No overflow: run < REPETITIONS_MAX, checked by Init */
-            p_state->timer_ms = now_ms + (p_timing->repetitions_base_delay_ms << (uint32_t)p_state->run);
-        }
-        break;
-
-    case SOMEIP_SD_PHASE_MAIN:
-        /* Cyclic Offer only when CYCLIC_OFFER_DELAY is configured [PRS_SOMEIPSD_00412] [00413] */
-        if (0U != p_timing->cyclic_offer_delay_ms) {
+        case SOMEIP_SD_PHASE_INITIAL_WAIT:
+            /* First Offer [PRS_SOMEIPSD_00404] */
             is_offer_due = true;
-            p_state->timer_ms = now_ms + p_timing->cyclic_offer_delay_ms;
-        }
-        break;
 
-    default:
-        /* Down Phase: no timer */
-        break;
+            /* REPETITIONS_MAX = 0: straight to the Main Phase [PRS_SOMEIPSD_00409] */
+            if (0U == p_timing->repetitions_max) {
+               prv_enter_main(p_state, p_timing->cyclic_offer_delay_ms, now_ms);
+            } else {
+                /* Repetition Phase: run = 0, timer (2^0) * BASE [PRS_SOMEIPSD_00405] */
+                p_state->phase = SOMEIP_SD_PHASE_REPETITION;
+                p_state->run = 0U;
+                p_state->timer_ms = now_ms + p_timing->repetitions_base_delay_ms;
+            }
+            break;
+
+        case SOMEIP_SD_PHASE_REPETITION:
+            /* REPETITIONS_MAX Offers, the delay doubles after each [PRS_SOMEIPSD_00406] [00407] */
+            is_offer_due = true;
+            p_state->run++;
+
+            /* Last repetition sent: Main Phase at once, no extra (2^REPETITIONS_MAX) * BASE wait, as in example
+         * [PRS_SOMEIPSD_00416]. Text [00411] then waits CYCLIC_OFFER_DELAY: Figure 5.16 would add both gaps */
+            if (p_state->run >= p_timing->repetitions_max) {
+                /* Enter the Main Phase [PRS_SOMEIPSD_00410] */
+               prv_enter_main(p_state, p_timing->cyclic_offer_delay_ms, now_ms);
+            } else {
+                /* Next repetition after (2^run) * BASE. No overflow: run < REPETITIONS_MAX, checked by Init */
+                p_state->timer_ms = now_ms + (p_timing->repetitions_base_delay_ms << (uint32_t)p_state->run);
+            }
+            break;
+
+        case SOMEIP_SD_PHASE_MAIN:
+            /* Cyclic Offer only when CYCLIC_OFFER_DELAY is configured [PRS_SOMEIPSD_00412] [00413] */
+            if (0U != p_timing->cyclic_offer_delay_ms) {
+                is_offer_due = true;
+                p_state->timer_ms = now_ms + p_timing->cyclic_offer_delay_ms;
+            }
+            break;
+
+        default:
+            /* Down Phase: no timer */
+            break;
     }
 
     /* Nothing to send in this step */
@@ -401,8 +403,8 @@ static someip_result_t prv_run_phase(INOUT someip_sd_t *p_sd, IN uint16_t servic
 }
 
 static someip_result_t prv_run_answer(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN uint32_t now_ms) {
-    someip_sd_service_state_t *p_state   = &p_sd->cfg.p_states[service_idx];
-    uint32_t                   cyclic_ms = p_sd->cfg.timing.cyclic_offer_delay_ms;
+    someip_sd_service_state_t *p_state = &p_sd->cfg.p_states[service_idx];
+    uint32_t cyclic_ms = p_sd->cfg.timing.cyclic_offer_delay_ms;
 
     /* The answer is due: owed no more, whatever happens below */
     p_state->is_answer_pending = 0U;
@@ -431,11 +433,11 @@ static bool prv_is_same_endpoint(IN someip_endpoint_t *p_a, IN someip_endpoint_t
 }
 
 static someip_sd_peer_t *prv_get_peer(INOUT someip_sd_t *p_sd, IN someip_sd_message_t *p_msg, IN someip_endpoint_t *p_src) {
-    someip_sd_peer_t  *p_peer = NULL;
-    someip_sd_peer_t  *p_free = NULL;
+    someip_sd_peer_t *p_peer = NULL;
+    someip_sd_peer_t *p_free = NULL;
     someip_sd_option_t option;
-    someip_endpoint_t  sd_endpoint = *p_src;
-    uint16_t           idx         = 0U;
+    someip_endpoint_t sd_endpoint = *p_src;
+    uint16_t idx = 0U;
 
     /* SD Endpoint option is always the first option, if present [PRS_SOMEIPSD_00651]; it replaces the source [00549] */
     if ((SOMEIP_RES_OK == SOMEIP_SD_DecodeOption(p_msg, 0U, &option)) &&
@@ -474,7 +476,7 @@ static someip_sd_peer_t *prv_get_peer(INOUT someip_sd_t *p_sd, IN someip_sd_mess
     /* New peer: sessions cleared, tx_unicast starts at 1 with Reboot 1 (SOMEIP_SD_TxSessionNext()) */
     (void)memset(p_free, 0, sizeof(someip_sd_peer_t));
     p_free->sd_endpoint = sd_endpoint;
-    p_free->used        = 1U;
+    p_free->used = 1U;
 
     /* New peer */
     return p_free;
@@ -482,7 +484,7 @@ static someip_sd_peer_t *prv_get_peer(INOUT someip_sd_t *p_sd, IN someip_sd_mess
 
 static void prv_remove_peer_subscriptions(INOUT someip_sd_t *p_sd, IN someip_sd_peer_t *p_peer) {
     someip_sd_subscription_t *p_sub = NULL;
-    uint16_t                  idx   = 0U;
+    uint16_t idx = 0U;
 
     /* The client endpoint of a subscription is not the SD endpoint (other port): the client is known by its IP */
     for (idx = 0U; idx < p_sd->cfg.sub_len; idx++) {
@@ -491,21 +493,21 @@ static void prv_remove_peer_subscriptions(INOUT someip_sd_t *p_sd, IN someip_sd_
         /* Used entry of this client */
         if ((0U != p_sub->used) &&
             (0 == memcmp(p_sub->client_endpoint.ipv4, p_peer->sd_endpoint.ipv4, (size_t)SOMEIP_IPV4_ADDR_SIZE))) {
-            prv_remove_subscription(p_sd, p_sub);
+           prv_remove_subscription(p_sd, p_sub);
         }
     }
 }
 
 static bool prv_is_find_match(IN someip_sd_service_cfg_t *p_service, IN someip_sd_entry_t *p_entry) {
     /* Exact values, or the "any" value of each field [PRS_SOMEIPSD_00825] */
-    bool is_service  = (bool)(((someip_service_id_t)SOMEIP_SD_SERVICE_ID_ANY == p_entry->service_id) ||
-                              (p_service->service_id == p_entry->service_id));
+    bool is_service = (bool)(((someip_service_id_t)SOMEIP_SD_SERVICE_ID_ANY == p_entry->service_id) ||
+                             (p_service->service_id == p_entry->service_id));
     bool is_instance = (bool)(((uint16_t)SOMEIP_SD_INSTANCE_ID_ALL == p_entry->instance_id) ||
                               (p_service->instance_id == p_entry->instance_id));
-    bool is_major    = (bool)(((uint8_t)SOMEIP_SD_MAJOR_VERSION_ANY == p_entry->major_version) ||
-                              (p_service->major_version == p_entry->major_version));
-    bool is_minor    = (bool)((SOMEIP_SD_MINOR_VERSION_ANY == p_entry->minor_version) ||
-                              (p_service->minor_version == p_entry->minor_version));
+    bool is_major = (bool)(((uint8_t)SOMEIP_SD_MAJOR_VERSION_ANY == p_entry->major_version) ||
+                           (p_service->major_version == p_entry->major_version));
+    bool is_minor = (bool)((SOMEIP_SD_MINOR_VERSION_ANY == p_entry->minor_version) ||
+                           (p_service->minor_version == p_entry->minor_version));
 
     /* All four fields must match */
     return (bool)(is_service && is_instance && is_major && is_minor);
@@ -514,8 +516,8 @@ static bool prv_is_find_match(IN someip_sd_service_cfg_t *p_service, IN someip_s
 static bool prv_find_eventgroup(IN someip_sd_t *p_sd, IN someip_sd_entry_t *p_entry, OUT uint16_t *p_service_idx,
                                 OUT uint16_t *p_eventgroup_idx) {
     someip_sd_service_cfg_t const *p_service = NULL;
-    uint16_t                       svc       = 0U;
-    uint16_t                       eg        = 0U;
+    uint16_t svc = 0U;
+    uint16_t eg = 0U;
 
     /* Service ID, Instance ID, Major Version and Eventgroup ID match exactly, no "any" value [PRS_SOMEIPSD_00828] */
     for (svc = 0U; svc < p_sd->cfg.service_len; svc++) {
@@ -531,7 +533,7 @@ static bool prv_find_eventgroup(IN someip_sd_t *p_sd, IN someip_sd_entry_t *p_en
         for (eg = 0U; eg < p_service->eventgroup_len; eg++) {
             /* Found */
             if (p_service->p_eventgroups[eg].eventgroup_id == p_entry->eventgroup_id) {
-                *p_service_idx    = svc;
+                *p_service_idx = svc;
                 *p_eventgroup_idx = eg;
 
                 /* Eventgroup known */
@@ -547,12 +549,12 @@ static bool prv_find_eventgroup(IN someip_sd_t *p_sd, IN someip_sd_entry_t *p_en
 static someip_result_t prv_get_udp_endpoint(IN someip_sd_message_t *p_msg, IN someip_sd_entry_t *p_entry,
                                             OUT someip_endpoint_t *p_endpoint) {
     someip_sd_option_t option;
-    uint16_t           first[2] = {p_entry->index1, p_entry->index2};
-    uint16_t           count[2] = {p_entry->num_opt1, p_entry->num_opt2};
-    uint16_t           run      = 0U;
-    uint16_t           num      = 0U;
-    uint16_t           opt_idx  = 0U;
-    bool               is_found = false;
+    uint16_t first[2] = {p_entry->index1, p_entry->index2};
+    uint16_t count[2] = {p_entry->num_opt1, p_entry->num_opt2};
+    uint16_t run = 0U;
+    uint16_t num = 0U;
+    uint16_t opt_idx = 0U;
+    bool is_found = false;
 
     /* Every option of run 1 and run 2 [PRS_SOMEIPSD_00268] */
     for (run = 0U; run < 2U; run++) {
@@ -574,7 +576,7 @@ static someip_result_t prv_get_udp_endpoint(IN someip_sd_message_t *p_msg, IN so
                 }
 
                 *p_endpoint = option.endpoint;
-                is_found    = true;
+                is_found = true;
             }
             /* Not supported and not discardable [PRS_SOMEIPSD_00130]. A TCP endpoint is not needed by a UDP only
              * eventgroup and is ignored, like a discardable option [00231] */
@@ -596,7 +598,7 @@ static someip_result_t prv_get_udp_endpoint(IN someip_sd_message_t *p_msg, IN so
 static someip_sd_subscription_t *prv_find_subscription(INOUT someip_sd_t *p_sd, IN uint16_t service_idx,
                                                        IN uint16_t eventgroup_idx, IN someip_endpoint_t *p_client) {
     someip_sd_subscription_t *p_sub = NULL;
-    uint16_t                  idx   = 0U;
+    uint16_t idx = 0U;
 
     /* Same eventgroup of the same service, same client endpoint */
     for (idx = 0U; idx < p_sd->cfg.sub_len; idx++) {
@@ -604,7 +606,7 @@ static someip_sd_subscription_t *prv_find_subscription(INOUT someip_sd_t *p_sd, 
 
         /* Found */
         if ((0U != p_sub->used) && (service_idx == p_sub->service_idx) && (eventgroup_idx == p_sub->eventgroup_idx) &&
-            prv_is_same_endpoint(&p_sub->client_endpoint, p_client)) {
+           prv_is_same_endpoint(&p_sub->client_endpoint, p_client)) {
             /* Existing subscription */
             return p_sub;
         }
@@ -637,19 +639,19 @@ static void prv_set_expiry(INOUT someip_sd_subscription_t *p_sub, IN someip_sd_e
     /* 0xFFFFFF never runs out; a TTL too long for the wrap-safe compare is kept as infinite too (design) */
     if (p_entry->ttl_s > SOMEIP_SD_TTL_MAX_TIMED_S) {
         p_sub->is_infinite = 1U;
-        p_sub->expire_ms   = 0U;
+        p_sub->expire_ms = 0U;
     } else {
         /* TTL in seconds, timers in ms: no overflow, ttl_s <= SOMEIP_SD_TTL_MAX_TIMED_S */
         p_sub->is_infinite = 0U;
-        p_sub->expire_ms   = now_ms + (p_entry->ttl_s * SOMEIP_SD_MS_PER_S);
+        p_sub->expire_ms = now_ms + (p_entry->ttl_s * SOMEIP_SD_MS_PER_S);
     }
 }
 
 static bool prv_add_events(INOUT someip_sd_t *p_sd, IN someip_sd_subscription_t *p_sub) {
-    someip_sd_service_cfg_t const    *p_service = &p_sd->cfg.p_services[p_sub->service_idx];
-    someip_sd_eventgroup_cfg_t const *p_eg      = &p_service->p_eventgroups[p_sub->eventgroup_idx];
-    someip_result_t                   res       = SOMEIP_RES_OK;
-    uint16_t                          ev        = 0U;
+    someip_sd_service_cfg_t const *p_service = &p_sd->cfg.p_services[p_sub->service_idx];
+    someip_sd_eventgroup_cfg_t const *p_eg = &p_service->p_eventgroups[p_sub->eventgroup_idx];
+    someip_result_t res = SOMEIP_RES_OK;
+    uint16_t ev = 0U;
 
     /* Every event of the eventgroup goes to the client; a field sends its value at once (initial event) */
     for (ev = 0U; ev < p_eg->event_len; ev++) {
@@ -668,11 +670,11 @@ static bool prv_add_events(INOUT someip_sd_t *p_sd, IN someip_sd_subscription_t 
 
 static someip_result_t prv_handle_find(INOUT someip_sd_t *p_sd, IN someip_sd_entry_t *p_entry, INOUT someip_sd_peer_t *p_peer,
                                        IN bool is_multicast, IN uint32_t now_ms) {
-    someip_sd_service_state_t    *p_state  = NULL;
+    someip_sd_service_state_t *p_state = NULL;
     someip_sd_timing_cfg_t const *p_timing = &p_sd->cfg.timing;
-    someip_result_t               res      = SOMEIP_RES_OK;
-    someip_result_t               last_err = SOMEIP_RES_OK;
-    uint16_t                      idx      = 0U;
+    someip_result_t res = SOMEIP_RES_OK;
+    someip_result_t last_err = SOMEIP_RES_OK;
+    uint16_t idx = 0U;
 
     /* With "any" values one Find can match several services: check each */
     for (idx = 0U; idx < p_sd->cfg.service_len; idx++) {
@@ -689,8 +691,8 @@ static someip_result_t prv_handle_find(INOUT someip_sd_t *p_sd, IN someip_sd_ent
             /* First Find since the last answer */
             if (0U == p_state->is_answer_pending) {
                 p_state->is_answer_pending = 1U;
-                p_state->answer_due_ms     = now_ms + prv_rand_in_range(p_sd, p_timing->request_response_delay_min_ms,
-                                                                        p_timing->request_response_delay_max_ms);
+                p_state->answer_due_ms = now_ms + prv_rand_in_range(p_sd, p_timing->request_response_delay_min_ms,
+                                                                    p_timing->request_response_delay_max_ms);
             }
         } else {
             /* By unicast: unicast Offer at once [PRS_SOMEIPSD_00419] [00422] */
@@ -709,12 +711,12 @@ static someip_result_t prv_handle_find(INOUT someip_sd_t *p_sd, IN someip_sd_ent
 
 static someip_result_t prv_handle_subscribe(INOUT someip_sd_t *p_sd, IN someip_sd_message_t *p_msg, IN someip_sd_entry_t *p_entry,
                                             INOUT someip_sd_peer_t *p_peer, IN uint32_t now_ms) {
-    someip_sd_subscription_t *p_sub          = NULL;
-    someip_sd_phase_t         phase          = SOMEIP_SD_PHASE_DOWN;
-    someip_endpoint_t         client         = {0};
-    uint16_t                  service_idx    = 0U;
-    uint16_t                  eventgroup_idx = 0U;
-    someip_result_t           res            = SOMEIP_RES_OK;
+    someip_sd_subscription_t *p_sub = NULL;
+    someip_sd_phase_t phase = SOMEIP_SD_PHASE_DOWN;
+    someip_endpoint_t client = {0};
+    uint16_t service_idx = 0U;
+    uint16_t eventgroup_idx = 0U;
+    someip_result_t res = SOMEIP_RES_OK;
 
     /* Unknown Service ID, Instance ID, Major Version or Eventgroup ID: entry ignored [PRS_SOMEIPSD_00126] .. [00129] */
     if (!prv_find_eventgroup(p_sd, p_entry, &service_idx, &eventgroup_idx)) {
@@ -738,7 +740,7 @@ static someip_result_t prv_handle_subscribe(INOUT someip_sd_t *p_sd, IN someip_s
     /* Already subscribed: renewal, only the TTL is updated, no initial events [PRS_SOMEIPSD_00121] */
     p_sub = prv_find_subscription(p_sd, service_idx, eventgroup_idx, &client);
     if (NULL != p_sub) {
-        prv_set_expiry(p_sub, p_entry, now_ms);
+       prv_set_expiry(p_sub, p_entry, now_ms);
 
         /* Ack */
         return prv_send_subscribe_ack(p_sd, p_entry, p_entry->ttl_s, p_peer);
@@ -752,17 +754,17 @@ static someip_result_t prv_handle_subscribe(INOUT someip_sd_t *p_sd, IN someip_s
     }
 
     p_sub->client_endpoint = client;
-    p_sub->service_idx     = service_idx;
-    p_sub->eventgroup_idx  = eventgroup_idx;
-    p_sub->used            = 1U;
-    prv_set_expiry(p_sub, p_entry, now_ms);
+    p_sub->service_idx = service_idx;
+    p_sub->eventgroup_idx = eventgroup_idx;
+    p_sub->used = 1U;
+   prv_set_expiry(p_sub, p_entry, now_ms);
 
     /* Ack first: initial events of fields follow the Ack [PRS_SOMEIPSD_00123] [00464] */
     res = prv_send_subscribe_ack(p_sd, p_entry, p_entry->ttl_s, p_peer);
 
     /* Publisher could not take every event: undo, and a Nack withdraws the Ack (design, the client ends unsubscribed) */
     if (!prv_add_events(p_sd, p_sub)) {
-        prv_remove_subscription(p_sd, p_sub);
+       prv_remove_subscription(p_sd, p_sub);
 
         /* Nack */
         return prv_send_subscribe_ack(p_sd, p_entry, SOMEIP_SD_TTL_STOP, p_peer);
@@ -773,10 +775,10 @@ static someip_result_t prv_handle_subscribe(INOUT someip_sd_t *p_sd, IN someip_s
 }
 
 static void prv_handle_stop_subscribe(INOUT someip_sd_t *p_sd, IN someip_sd_message_t *p_msg, IN someip_sd_entry_t *p_entry) {
-    someip_sd_subscription_t *p_sub          = NULL;
-    someip_endpoint_t         client         = {0};
-    uint16_t                  service_idx    = 0U;
-    uint16_t                  eventgroup_idx = 0U;
+    someip_sd_subscription_t *p_sub = NULL;
+    someip_endpoint_t client = {0};
+    uint16_t service_idx = 0U;
+    uint16_t eventgroup_idx = 0U;
 
     /* Unknown IDs: entry ignored [PRS_SOMEIPSD_00126] .. [00129]. The StopSubscribe references the same options as
      * the Subscribe [00574]: without a usable UDP endpoint it matches no subscription */
@@ -789,7 +791,7 @@ static void prv_handle_stop_subscribe(INOUT someip_sd_t *p_sd, IN someip_sd_mess
     /* Events stop for this client, no answer (Figure 5.24, receive(StopSubscribeEventgroup) / disableEvents()) */
     p_sub = prv_find_subscription(p_sd, service_idx, eventgroup_idx, &client);
     if (NULL != p_sub) {
-        prv_remove_subscription(p_sd, p_sub);
+       prv_remove_subscription(p_sd, p_sub);
     }
 }
 
@@ -841,10 +843,10 @@ someip_result_t SOMEIP_SD_DecodeMessage(IN uint8_t *p_payload, IN uint32_t paylo
     }
 
     /* Fill the zero-copy view */
-    p_msg->flags       = p_payload[SOMEIP_SD_OFS_FLAGS];
-    p_msg->p_entries   = &p_payload[SOMEIP_SD_OFS_ENTRIES];
+    p_msg->flags = p_payload[SOMEIP_SD_OFS_FLAGS];
+    p_msg->p_entries = &p_payload[SOMEIP_SD_OFS_ENTRIES];
     p_msg->entries_len = entries_len;
-    p_msg->p_options   = &p_payload[ofs_options + (uint32_t)SOMEIP_SD_ARRAY_LENGTH_SIZE];
+    p_msg->p_options = &p_payload[ofs_options + (uint32_t)SOMEIP_SD_ARRAY_LENGTH_SIZE];
     p_msg->options_len = options_len;
 
     /* Message view is valid */
@@ -898,7 +900,7 @@ someip_result_t SOMEIP_SD_DecodeEntry(IN uint8_t *p_raw, OUT someip_sd_entry_t *
         /* Eventgroup entry: Reserved 12 bit ignored, Counter 4 bit, Eventgroup ID [PRS_SOMEIPSD_00270] */
         case SOMEIP_SD_ENTRY_SUBSCRIBE:
         case SOMEIP_SD_ENTRY_SUBSCRIBE_ACK:
-            p_entry->counter       = (uint8_t)(p_raw[SOMEIP_SD_ENTRY_OFS_COUNTER] & SOMEIP_SD_COUNTER_MASK);
+            p_entry->counter = (uint8_t)(p_raw[SOMEIP_SD_ENTRY_OFS_COUNTER] & SOMEIP_SD_COUNTER_MASK);
             p_entry->eventgroup_id = SOMEIP_ReadU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_EVENTGROUP_ID]);
             break;
 
@@ -935,13 +937,13 @@ someip_result_t SOMEIP_SD_EncodeEntry(IN someip_sd_entry_t *p_entry, OUT uint8_t
                                                     (p_entry->num_opt2 & SOMEIP_SD_NUM_OPT_MASK));
 
     /* Service-ID */
-    SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_SERVICE_ID], p_entry->service_id);
+   SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_SERVICE_ID], p_entry->service_id);
 
     /* Instance ID */
-    SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_INSTANCE_ID], p_entry->instance_id);
+   SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_INSTANCE_ID], p_entry->instance_id);
 
     /* TTL is 24 bit: write 4 bytes from Major Version, the Major byte is written right after */
-    SOMEIP_WriteU32Be(&p_raw[SOMEIP_SD_ENTRY_OFS_MAJOR_VERSION], p_entry->ttl_s & SOMEIP_SD_TTL_MASK);
+   SOMEIP_WriteU32Be(&p_raw[SOMEIP_SD_ENTRY_OFS_MAJOR_VERSION], p_entry->ttl_s & SOMEIP_SD_TTL_MASK);
 
     /* Major Version, after the TTL: the 4 byte write above overwrites this byte */
     p_raw[SOMEIP_SD_ENTRY_OFS_MAJOR_VERSION] = p_entry->major_version;
@@ -951,14 +953,14 @@ someip_result_t SOMEIP_SD_EncodeEntry(IN someip_sd_entry_t *p_entry, OUT uint8_t
         /* Service entry: Minor Version [PRS_SOMEIPSD_00268] */
         case SOMEIP_SD_ENTRY_FIND_SERVICE:
         case SOMEIP_SD_ENTRY_OFFER_SERVICE:
-            SOMEIP_WriteU32Be(&p_raw[SOMEIP_SD_ENTRY_OFS_MINOR_VERSION], p_entry->minor_version);
+           SOMEIP_WriteU32Be(&p_raw[SOMEIP_SD_ENTRY_OFS_MINOR_VERSION], p_entry->minor_version);
             break;
 
         /* Eventgroup entry: Reserved 12 bit stay 0, Counter 4 bit, Eventgroup ID [PRS_SOMEIPSD_00270] */
         case SOMEIP_SD_ENTRY_SUBSCRIBE:
         case SOMEIP_SD_ENTRY_SUBSCRIBE_ACK:
             p_raw[SOMEIP_SD_ENTRY_OFS_COUNTER] = (uint8_t)(p_entry->counter & SOMEIP_SD_COUNTER_MASK);
-            SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_EVENTGROUP_ID], p_entry->eventgroup_id);
+           SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_ENTRY_OFS_EVENTGROUP_ID], p_entry->eventgroup_id);
             break;
 
         /* Unknown Type: bytes 12..15 stay 0 */
@@ -971,11 +973,11 @@ someip_result_t SOMEIP_SD_EncodeEntry(IN someip_sd_entry_t *p_entry, OUT uint8_t
 }
 
 someip_result_t SOMEIP_SD_DecodeOption(IN someip_sd_message_t *p_msg, IN uint8_t option_idx, OUT someip_sd_option_t *p_option) {
-    uint8_t const *p_opt     = NULL; /* Option being decoded */
-    uint32_t       offset    = 0U;   /* Position of the current option, from p_msg->p_options */
-    uint32_t       remaining = 0U;   /* Bytes left in the Options Array: options_len - offset */
-    uint16_t       opt_len   = 0U;   /* Length field of the current option */
-    uint16_t       idx       = 0U;   /* uint16_t: "idx <= 255" must not wrap around */
+    uint8_t const *p_opt = NULL; /* Option being decoded */
+    uint32_t offset = 0U;        /* Position of the current option, from p_msg->p_options */
+    uint32_t remaining = 0U;     /* Bytes left in the Options Array: options_len - offset */
+    uint16_t opt_len = 0U;       /* Length field of the current option */
+    uint16_t idx = 0U;           /* uint16_t: "idx <= 255" must not wrap around */
 
     /* Check NULL */
     if ((NULL == p_msg) || (NULL == p_option)) {
@@ -1019,10 +1021,10 @@ someip_result_t SOMEIP_SD_DecodeOption(IN someip_sd_message_t *p_msg, IN uint8_t
     }
 
     /* Common part [PRS_SOMEIPSD_00273] [00275] */
-    p_opt                    = &p_msg->p_options[offset];
-    p_option->p_raw          = p_opt;
-    p_option->length         = opt_len;
-    p_option->type           = p_opt[SOMEIP_SD_OPT_OFS_TYPE];
+    p_opt = &p_msg->p_options[offset];
+    p_option->p_raw = p_opt;
+    p_option->length = opt_len;
+    p_option->type = p_opt[SOMEIP_SD_OPT_OFS_TYPE];
     p_option->is_discardable = (0U != (p_opt[SOMEIP_SD_OPT_OFS_DISCARDABLE] & SOMEIP_SD_OPT_DISCARDABLE)) ? 1U : 0U;
 
     /* Endpoint part, only for the IPv4 types [PRS_SOMEIPSD_00307] [00326] [00552] */
@@ -1125,7 +1127,7 @@ someip_result_t SOMEIP_SD_EncodeIpv4Option(IN uint8_t type, IN someip_endpoint_t
     (void)memset(p_raw, 0, (size_t)SOMEIP_SD_OPT_IPV4_SIZE);
 
     /* Length: NOT counting Length and Type, so 9 [PRS_SOMEIPSD_00307] */
-    SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_OPT_OFS_LENGTH], (uint16_t)SOMEIP_SD_OPT_IPV4_LENGTH);
+   SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_OPT_OFS_LENGTH], (uint16_t)SOMEIP_SD_OPT_IPV4_LENGTH);
 
     /* Type */
     p_raw[SOMEIP_SD_OPT_OFS_TYPE] = type;
@@ -1137,7 +1139,7 @@ someip_result_t SOMEIP_SD_EncodeIpv4Option(IN uint8_t type, IN someip_endpoint_t
     p_raw[SOMEIP_SD_OPT_OFS_L4_PROTO] = l4_proto;
 
     /* Port: host order to big-endian */
-    SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_OPT_OFS_PORT], p_endpoint->port);
+   SOMEIP_WriteU16Be(&p_raw[SOMEIP_SD_OPT_OFS_PORT], p_endpoint->port);
 
     /* Option encoded */
     return SOMEIP_RES_OK;
@@ -1155,11 +1157,11 @@ someip_session_id_t SOMEIP_SD_TxSessionNext(INOUT someip_sd_tx_session_t *p_sess
     /* Relation never started (still 0): start as after power-on, 0 must never be sent [PRS_SOMEIPSD_00158] [00159] */
     if ((someip_session_id_t)SOMEIP_SESSION_ID_INACTIVE == p_session->session_id) {
         p_session->session_id = SOMEIP_SESSION_ID_MIN;
-        p_session->reboot     = 1U;
+        p_session->reboot = 1U;
     }
 
     /* Take the values for this message; Unicast flag always 1, other bits 0 [PRS_SOMEIPSD_00540] [00702] */
-    id       = p_session->session_id;
+    id = p_session->session_id;
     *p_flags = (uint8_t)SOMEIP_SD_FLAG_UNICAST;
 
     /* Reboot flag until the first wrap around [PRS_SOMEIPSD_00255] */
@@ -1171,9 +1173,8 @@ someip_session_id_t SOMEIP_SD_TxSessionNext(INOUT someip_sd_tx_session_t *p_sess
     if ((someip_session_id_t)SOMEIP_SESSION_ID_MAX == id) {
         /* Wrap around: back to 1, never 0 [PRS_SOMEIPSD_00158] [00159]; Reboot flag off from now on [00255] */
         p_session->session_id = SOMEIP_SESSION_ID_MIN;
-        p_session->reboot     = 0U;
-    }
-    else {
+        p_session->reboot = 0U;
+    } else {
         /* Count up */
         p_session->session_id = (someip_session_id_t)(id + 1U);
     }
@@ -1183,10 +1184,10 @@ someip_session_id_t SOMEIP_SD_TxSessionNext(INOUT someip_sd_tx_session_t *p_sess
 }
 
 bool SOMEIP_SD_IsRebootDetected(INOUT someip_sd_rx_session_t *p_old, IN uint8_t flags, IN someip_session_id_t session_id) {
-    bool    is_detected          = false;
-    bool    is_flag_set_again    = false; /* Rule 1 of [PRS_SOMEIPSD_00258] */
-    bool    is_session_restarted = false; /* Rule 2 of [PRS_SOMEIPSD_00258] */
-    uint8_t new_reboot           = 0U;
+    bool is_detected = false;
+    bool is_flag_set_again = false;    /* Rule 1 of [PRS_SOMEIPSD_00258] */
+    bool is_session_restarted = false; /* Rule 2 of [PRS_SOMEIPSD_00258] */
+    uint8_t new_reboot = 0U;
 
     /* Check NULL */
     if (NULL == p_old) {
@@ -1208,8 +1209,8 @@ bool SOMEIP_SD_IsRebootDetected(INOUT someip_sd_rx_session_t *p_old, IN uint8_t 
 
     /* Store the new values as "old" for the next message, also after a reboot */
     p_old->session_id = session_id;
-    p_old->reboot     = new_reboot;
-    p_old->is_valid   = 1U;
+    p_old->reboot = new_reboot;
+    p_old->is_valid = 1U;
 
     /* Result */
     return is_detected;
@@ -1255,7 +1256,7 @@ someip_result_t SOMEIP_SD_Init(OUT someip_sd_t *p_sd, IN someip_sd_cfg_t *p_cfg)
     }
 
     /* All checks passed: from here on *p_sd is written */
-    p_sd->cfg        = *p_cfg;
+    p_sd->cfg = *p_cfg;
     p_sd->is_link_up = 0U;
 
     /* Every service starts in the Down phase, no subscription and no peer is known */
@@ -1276,15 +1277,15 @@ someip_result_t SOMEIP_SD_Init(OUT someip_sd_t *p_sd, IN someip_sd_cfg_t *p_cfg)
     /* Multicast relation after power-on: first message has Session ID 1 and Reboot 1 [PRS_SOMEIPSD_00158] [00255].
      * A new peer's tx_unicast is cleared to 0 with the peer table; SOMEIP_SD_TxSessionNext() starts it the same way */
     p_sd->tx_multicast.session_id = SOMEIP_SESSION_ID_MIN;
-    p_sd->tx_multicast.reboot     = 1U;
+    p_sd->tx_multicast.reboot = 1U;
 
     /* SD ready */
     return SOMEIP_RES_OK;
 }
 
 someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_up, IN uint32_t now_ms) {
-    uint8_t  new_link = is_link_up ? 1U : 0U;
-    uint16_t idx      = 0U;
+    uint8_t new_link = is_link_up ? 1U : 0U;
+    uint16_t idx = 0U;
 
     /* Instance is mandatory */
     if (NULL == p_sd) {
@@ -1305,7 +1306,7 @@ someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_
         for (idx = 0U; idx < p_sd->cfg.service_len; idx++) {
             /* A service not available yet waits for SOMEIP_SD_SetServiceState() (Note after [PRS_SOMEIPSD_00133]) */
             if (0U != p_sd->cfg.p_states[idx].is_up) {
-                prv_enter_initial_wait(p_sd, idx, now_ms);
+               prv_enter_initial_wait(p_sd, idx, now_ms);
             }
         }
 
@@ -1324,7 +1325,7 @@ someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_
     for (idx = 0U; idx < p_sd->cfg.sub_len; idx++) {
         /* Only entries that hold a subscription */
         if (0U != p_sd->cfg.p_subs[idx].used) {
-            prv_remove_subscription(p_sd, &p_sd->cfg.p_subs[idx]);
+           prv_remove_subscription(p_sd, &p_sd->cfg.p_subs[idx]);
         }
     }
 
@@ -1332,12 +1333,11 @@ someip_result_t SOMEIP_SD_SetLinkState(INOUT someip_sd_t *p_sd, IN bool is_link_
     return SOMEIP_RES_OK;
 }
 
-someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN bool is_up,
-                                          IN uint32_t now_ms) {
-    someip_sd_service_state_t *p_state   = NULL;
-    someip_sd_phase_t          old_phase = SOMEIP_SD_PHASE_DOWN;
-    uint8_t                    new_up    = is_up ? 1U : 0U;
-    uint16_t                   idx       = 0U;
+someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t service_idx, IN bool is_up, IN uint32_t now_ms) {
+    someip_sd_service_state_t *p_state = NULL;
+    someip_sd_phase_t old_phase = SOMEIP_SD_PHASE_DOWN;
+    uint8_t new_up = is_up ? 1U : 0U;
+    uint16_t idx = 0U;
 
     /* Instance is mandatory */
     if (NULL == p_sd) {
@@ -1365,7 +1365,7 @@ someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t s
     if (is_up) {
         /* Link up as well */
         if (0U != p_sd->is_link_up) {
-            prv_enter_initial_wait(p_sd, service_idx, now_ms);
+           prv_enter_initial_wait(p_sd, service_idx, now_ms);
         }
 
         /* Service available */
@@ -1373,7 +1373,7 @@ someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t s
     }
 
     /* Service down: Down Phase, timers cleared (Figure 5.16) */
-    old_phase      = p_state->phase;
+    old_phase = p_state->phase;
     p_state->phase = SOMEIP_SD_PHASE_DOWN;
 
     /* Subscriptions of this service are deleted [PRS_SOMEIPSD_00428]. Done before the StopOffer, so no event
@@ -1381,7 +1381,7 @@ someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t s
     for (idx = 0U; idx < p_sd->cfg.sub_len; idx++) {
         /* Only used entries of this service */
         if ((0U != p_sd->cfg.p_subs[idx].used) && (service_idx == p_sd->cfg.p_subs[idx].service_idx)) {
-            prv_remove_subscription(p_sd, &p_sd->cfg.p_subs[idx]);
+           prv_remove_subscription(p_sd, &p_sd->cfg.p_subs[idx]);
         }
     }
 
@@ -1398,14 +1398,14 @@ someip_result_t SOMEIP_SD_SetServiceState(INOUT someip_sd_t *p_sd, IN uint16_t s
 
 someip_result_t SOMEIP_SD_ProcessMessage(INOUT someip_sd_t *p_sd, IN someip_message_t *p_rx, IN someip_endpoint_t *p_src,
                                          IN bool is_multicast, IN uint32_t now_ms) {
-    someip_sd_message_t     msg;
-    someip_sd_entry_t       entry;
-    someip_sd_peer_t       *p_peer        = NULL;
-    someip_sd_rx_session_t *p_rx_session  = NULL;
-    someip_result_t         res           = SOMEIP_RES_OK;
-    someip_result_t         last_err      = SOMEIP_RES_OK;
-    uint32_t                ofs           = 0U;
-    bool                    is_unicast_ok = false;
+    someip_sd_message_t msg;
+    someip_sd_entry_t entry;
+    someip_sd_peer_t *p_peer = NULL;
+    someip_sd_rx_session_t *p_rx_session = NULL;
+    someip_result_t res = SOMEIP_RES_OK;
+    someip_result_t last_err = SOMEIP_RES_OK;
+    uint32_t ofs = 0U;
+    bool is_unicast_ok = false;
 
     /* Instance, message and source are mandatory */
     if ((NULL == p_sd) || (NULL == p_rx) || (NULL == p_src)) {
@@ -1436,7 +1436,7 @@ someip_result_t SOMEIP_SD_ProcessMessage(INOUT someip_sd_t *p_sd, IN someip_mess
      * its subscriptions: remove them before its entries are handled */
     p_rx_session = is_multicast ? &p_peer->rx_multicast : &p_peer->rx_unicast;
     if (SOMEIP_SD_IsRebootDetected(p_rx_session, msg.flags, p_rx->header.session_id)) {
-        prv_remove_peer_subscriptions(p_sd, p_peer);
+       prv_remove_peer_subscriptions(p_sd, p_peer);
     }
 
     /* Unicast flag 0: the sender cannot receive unicast, its entries get no answer [PRS_SOMEIPSD_00843] */
@@ -1462,7 +1462,7 @@ someip_result_t SOMEIP_SD_ProcessMessage(INOUT someip_sd_t *p_sd, IN someip_mess
             case SOMEIP_SD_ENTRY_SUBSCRIBE:
                 /* StopSubscribe needs no answer */
                 if (SOMEIP_SD_TTL_STOP == entry.ttl_s) {
-                    prv_handle_stop_subscribe(p_sd, &msg, &entry);
+                   prv_handle_stop_subscribe(p_sd, &msg, &entry);
                 }
                 /* Subscribe: the Ack / Nack is unicast */
                 else if (is_unicast_ok) {
@@ -1490,11 +1490,11 @@ someip_result_t SOMEIP_SD_ProcessMessage(INOUT someip_sd_t *p_sd, IN someip_mess
 }
 
 someip_result_t SOMEIP_SD_MainFunction(INOUT someip_sd_t *p_sd, IN uint32_t now_ms) {
-    someip_sd_subscription_t  *p_sub    = NULL;
-    someip_sd_service_state_t *p_state  = NULL;
-    someip_result_t            res      = SOMEIP_RES_OK;
-    someip_result_t            last_err = SOMEIP_RES_OK;
-    uint16_t                   idx      = 0U;
+    someip_sd_subscription_t *p_sub = NULL;
+    someip_sd_service_state_t *p_state = NULL;
+    someip_result_t res = SOMEIP_RES_OK;
+    someip_result_t last_err = SOMEIP_RES_OK;
+    uint16_t idx = 0U;
 
     /* Instance is mandatory */
     if (NULL == p_sd) {
@@ -1509,7 +1509,7 @@ someip_result_t SOMEIP_SD_MainFunction(INOUT someip_sd_t *p_sd, IN uint32_t now_
 
         /* Only used, finite and expired entries */
         if ((0U != p_sub->used) && (0U == p_sub->is_infinite) && prv_is_due(now_ms, p_sub->expire_ms)) {
-            prv_remove_subscription(p_sd, p_sub);
+           prv_remove_subscription(p_sd, p_sub);
         }
     }
 

@@ -24,8 +24,8 @@
 /* GUARD/BEGIN *******************************************************************************************************************
  ********************************************************************************************************************************/
 
-#ifndef __W5500_REGS_H__
-#define __W5500_REGS_H__
+#ifndef __ETH_W5500_W5500_REGS_H__
+#define __ETH_W5500_W5500_REGS_H__
 
 /* INCLUDES **********************************************************************************************************************
  ********************************************************************************************************************************/
@@ -42,26 +42,26 @@ ZE_HEADER
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define ZE_W5500_SPI_ADDR_BITS       (24U)   /*!< 16-bit offset + 8-bit control byte */
-#define ZE_W5500_CTRL_BSB_SHIFT      (3U)
-#define ZE_W5500_CTRL_RWB_WRITE      (0x04U)
-#define ZE_W5500_CTRL_RWB_READ       (0x00U)
-#define ZE_W5500_CTRL_OM_VDM         (0x00U) /*!< Variable length payload, CS frames the transfer */
-#define ZE_W5500_CTRL_ADDR_SHIFT     (8U)
-#define ZE_W5500_PHYCFGR_OPMDC_SHIFT (3U)
-#define ZE_W5500_IR_ALL              (0xF0U) /*!< IR bits 7..4, bits 3..0 reserved */
-#define ZE_W5500_SN_IR_ALL           (0x1FU) /*!< Sn_IR bits 4..0, bits 7..5 reserved */
-#define ZE_W5500_RTR_UNIT_US         (100U)  /*!< RTR unit, reset value 2000 = 200 ms */
+#define ZE_W5500_SPI_ADDR_BITS          (24U)   /*!< 16-bit offset + 8-bit control byte */
+#define ZE_W5500_CTRL_BSB_SHIFT         (3U)
+#define ZE_W5500_CTRL_RWB_WRITE         (0x04U)
+#define ZE_W5500_CTRL_RWB_READ          (0x00U)
+#define ZE_W5500_CTRL_OM_VDM            (0x00U) /*!< Variable length payload, CS frames the transfer */
+#define ZE_W5500_CTRL_ADDR_SHIFT        (8U)
+#define ZE_W5500_PHYCFGR_OPMDC_SHIFT    (3U)
+#define ZE_W5500_IR_ALL                 (0xF0U) /*!< IR bits 7..4, bits 3..0 reserved */
+#define ZE_W5500_SN_IR_ALL              (0x1FU) /*!< Sn_IR bits 4..0, bits 7..5 reserved */
+#define ZE_W5500_RTR_UNIT_US            (100U)  /*!< RTR unit, reset value 2000 = 200 ms */
 
 /** @brief   Block Select value of socket n (Table in chapter 2.2.2)
  *  @param   sock Socket index 0..7
  *  @param   blk  ZE_W5500_BLK_SOCK_REG, ZE_W5500_BLK_SOCK_TX or ZE_W5500_BLK_SOCK_RX */
-#define ZE_W5500_BSB_SOCK(sock, blk) ((uint8_t)(((uint8_t)(sock) << 2U) + (uint8_t)(blk)))
+#define ZE_W5500_BSB_SOCK(sock, blk)    ((uint8_t)(((uint8_t)(sock) << 2U) + (uint8_t)(blk)))
 
 /** @brief   Build the control byte
  *  @param   bsb Block Select value (ZE_W5500_BSB_COMMON or ZE_W5500_BSB_SOCK())
  *  @param   rwb ZE_W5500_CTRL_RWB_READ or ZE_W5500_CTRL_RWB_WRITE */
-#define ZE_W5500_CTRL(bsb, rwb)      ((uint8_t)(((uint8_t)(bsb) << ZE_W5500_CTRL_BSB_SHIFT) | (rwb) | ZE_W5500_CTRL_OM_VDM))
+#define ZE_W5500_CTRL(bsb, rwb)         ((uint8_t)(((uint8_t)(bsb) << ZE_W5500_CTRL_BSB_SHIFT) | (rwb) | ZE_W5500_CTRL_OM_VDM))
 
 /** @brief   Build the 24-bit ESP-SPI address phase value: offset (16 bit) followed by the control byte
  *  @param   offset Register offset inside the block
@@ -217,7 +217,7 @@ ZE_FOOTER
 /* GUARD/END *********************************************************************************************************************
  ********************************************************************************************************************************/
 
-#endif /* __W5500_REGS_H__ */
+#endif /* __ETH_W5500_W5500_REGS_H__ */
 
 /* EOF ***************************************************************************************************************************
  ********************************************************************************************************************************/

@@ -45,6 +45,11 @@ if(ZE_BUILD_SPI_B AND FW_CONFIG_CONTENT MATCHES "(^|\n)[ \t]*#define[ \t]+ZE_SUP
     set(ZE_BUILD_W5500_B ON)
 endif()
 
+set(ZE_BUILD_FRONT_ECU OFF)
+if(FW_CONFIG_CONTENT MATCHES "(^|\n)[ \t]*#define[ \t]+ZE_BUILD_FRONT_ECU_ESP32(S3)?_EN[ \t]+ENABLED([ \t\r\n]|/\\*|//|$)")
+    set(ZE_BUILD_FRONT_ECU ON)
+endif()
+
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 
 # Enforce strict compiler warnings as errors (Layer 2: Build Gatekeeper)

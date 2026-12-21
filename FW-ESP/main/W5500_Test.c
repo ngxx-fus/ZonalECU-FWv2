@@ -6,7 +6,7 @@
  *      Polling only (no INTn). One task checks the driver step by step, then runs the SOME/IP "Light" service of
  *      the loopback demo over real UDP: the laptop plays the CCU client (someip_ccu.py).
  *      Laptop setup: Ethernet adapter with static IP 10.0.0.10 / 255.255.255.0.
- *      Built only for the front ECU (ZE_BUILD_FRONT_ECU_*_EN in FW-Config.h), address 10.0.0.30.
+ *      Built only for the front ECU (ZE_BUILD_FRONT_ECU_*_EN in FW-Config.h, see main/CMakeLists.txt): 10.0.0.30.
  *      @verbatim
  *      Step  API                           Pass when                             Laptop side
  *      ----  ----------------------------  ------------------------------------  -------------------------------
@@ -77,62 +77,60 @@
 #define TEST_IPV4                                                                                                                \
     {(uint8_t)(ZE_ETH_HOST_IP_ADDR >> 24U), (uint8_t)(ZE_ETH_HOST_IP_ADDR >> 16U), (uint8_t)(ZE_ETH_HOST_IP_ADDR >> 8U),         \
      (uint8_t)ZE_ETH_HOST_IP_ADDR}
-#define TEST_IP_FMT            "%u.%u.%u.%u"
-#define TEST_IP_ARGS           s_eth_cfg.ipv4[0], s_eth_cfg.ipv4[1], s_eth_cfg.ipv4[2], s_eth_cfg.ipv4[3]
+#define TEST_IP_FMT               "%u.%u.%u.%u"
+#define TEST_IP_ARGS              s_eth_cfg.ipv4[0], s_eth_cfg.ipv4[1], s_eth_cfg.ipv4[2], s_eth_cfg.ipv4[3]
 
-#define TEST_TASK_STACK        (6144U)
-#define TEST_TASK_PRIO         (5U)
-#define TEST_SOCK              (0U)
-#define TEST_SOMEIP_PORT       (30501U) /* W5500 (ZECU) and laptop (CCU) both use this UDP port */
-#define TEST_LOOP_MS           (10U)
-#define TEST_LINK_WAIT_MS      (10000U)
-#define TEST_LINK_POLL_MS      (500U)
-#define TEST_SPI_CLOCK_HZ      (20000000U)
-#define TEST_FRAME_SIZE        (64U)    /* SOME/IP TX buffer: header 16 + small payload */
-#define TEST_HEX_MAX           (32U)    /* Bytes printed per message */
-#define TEST_HEX_CHARS         (3U)     /* "xx " per printed byte */
-#define TEST_US_PER_MS         (1000)
+#define TEST_TASK_STACK           (6144U)
+#define TEST_TASK_PRIO            (5U)
+#define TEST_SOCK                 (0U)
+#define TEST_SOMEIP_PORT          (30501U)  /* W5500 (ZECU) and laptop (CCU) both use this UDP port */
+#define TEST_LOOP_MS              (10U)
+#define TEST_LINK_WAIT_MS         (10000U)
+#define TEST_LINK_POLL_MS         (500U)
+#define TEST_SPI_CLOCK_HZ         (20000000U)
+#define TEST_FRAME_SIZE           (64U)     /* SOME/IP TX buffer: header 16 + small payload */
+#define TEST_HEX_MAX              (32U)     /* Bytes printed per message */
+#define TEST_HEX_CHARS            (3U)      /* "xx " per printed byte */
+#define TEST_US_PER_MS            (1000)
 
-#define MC_SOCK                (1U)     /* Multicast socket: group datagrams only (UCASTB) */
-#define UC_SOCK                (2U)     /* Unicast socket on the same port */
-#define MC_PORT                (30490U) /* SD_PORT, PRS_SOMEIPSD Table 6.1 */
-#define MC_PERIOD_MS           (1000U)  /* One group datagram per second */
-#define MC_TEXT_MAX            (48)     /* Characters of a payload printed in the log */
-#define MC_TX_SIZE             (64U)
+#define MC_SOCK                   (1U)      /* Multicast socket: group datagrams only (UCASTB) */
+#define UC_SOCK                   (2U)      /* Unicast socket on the same port */
+#define MC_PORT                   (30490U)  /* SD_PORT, PRS_SOMEIPSD Table 6.1 */
+#define MC_PERIOD_MS              (1000U)   /* One group datagram per second */
+#define MC_TEXT_MAX               (48)      /* Characters of a payload printed in the log */
+#define MC_TX_SIZE                (64U)
 
-#define TEST_SD_EN             (1U)     /* 1 = SOME/IP-SD on sockets 1 / 2, 0 = static subscriber + multicast text test */
-#define SD_LINK_POLL_MS        (100U)   /* Period of the link check given to SOMEIP_SD_SetLinkState() */
-#define SD_TX_SIZE             (64U)    /* One SD message: SOMEIP_SD_OFFER_MSG_SIZE = 56 bytes */
-#define SD_SUB_LEN             (4U)
-#define SD_PEER_LEN            (4U)
-#define SD_OFFER_TTL_S         (3U)
-#define SD_INITIAL_MIN_MS      (10U)
-#define SD_INITIAL_MAX_MS      (100U)
-#define SD_REPETITION_BASE_MS  (100U)
-#define SD_REPETITIONS_MAX     (3U)
-#define SD_CYCLIC_OFFER_MS     (1000U)
-#define SD_RESPONSE_MIN_MS     (10U)
-#define SD_RESPONSE_MAX_MS     (50U)
-#define SD_SENSOR_START_MS     (3000U)  /* Fake sensor start-up time: the Distance service is offered after it */
+#define TEST_SD_EN                (1U)      /* 1 = SOME/IP-SD on sockets 1 / 2, 0 = static subscriber + multicast text test */
+#define SD_LINK_POLL_MS           (100U)    /* Period of the link check given to SOMEIP_SD_SetLinkState() */
+#define SD_TX_SIZE                (64U)     /* One SD message: SOMEIP_SD_OFFER_MSG_SIZE = 56 bytes */
+#define SD_SUB_LEN                (4U)
+#define SD_PEER_LEN               (4U)
+#define SD_OFFER_TTL_S            (3U)
+#define SD_INITIAL_MIN_MS         (10U)
+#define SD_INITIAL_MAX_MS         (100U)
+#define SD_REPETITION_BASE_MS     (100U)
+#define SD_REPETITIONS_MAX        (3U)
+#define SD_CYCLIC_OFFER_MS        (1000U)
+#define SD_RESPONSE_MIN_MS        (10U)
+#define SD_RESPONSE_MAX_MS        (50U)
+#define SD_SENSOR_START_MS        (3000U)   /* Fake sensor start-up time: the Distance service is offered after it */
 
-#define DEMO_SERVICE_ID        (0x1001U) /* Light: brightness */
-#define DEMO_DIST_SERVICE_ID   (0x1002U) /* Distance: fake sensor */
-#define DEMO_INSTANCE_ID       (0x0001U) /* Front ECU */
-#define DEMO_EVENTGROUP_ID     (0x0001U)
-#define DEMO_INTERFACE_VERSION (1U)
-#define DEMO_METHOD_SET        (0x0001U)
-#define DEMO_METHOD_GET        (0x0002U)
-#define DEMO_EVENT_BRIGHTNESS  (0x8001U)
-#define DEMO_EVENT_DISTANCE    (0x8002U)
-#define DEMO_DISTANCE_CYCLE_MS (2000U)
-#define DEMO_BRIGHTNESS_MAX    (100U)
-#define DEMO_E_OUT_OF_RANGE    (0x20U)  /* Service specific Return Code (0x20..0x5E) */
-#define DEMO_DISTANCE_BASE_MM  (500U)   /* Fake sensor: 500..690 mm, +10 mm per second */
-#define DEMO_DISTANCE_STEP_MM  (10U)
-#define DEMO_DISTANCE_STEPS    (20U)
-#define DEMO_SUB_LEN           (4U)
-
-#if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
+#define DEMO_SERVICE_ID           (0x1001U) /* Light: brightness */
+#define DEMO_DIST_SERVICE_ID      (0x1002U) /* Distance: fake sensor */
+#define DEMO_INSTANCE_ID          (0x0001U) /* Front ECU */
+#define DEMO_EVENTGROUP_ID        (0x0001U)
+#define DEMO_INTERFACE_VERSION    (1U)
+#define DEMO_METHOD_SET           (0x0001U)
+#define DEMO_METHOD_GET           (0x0002U)
+#define DEMO_EVENT_BRIGHTNESS     (0x8001U)
+#define DEMO_EVENT_DISTANCE       (0x8002U)
+#define DEMO_DISTANCE_CYCLE_MS    (2000U)
+#define DEMO_BRIGHTNESS_MAX       (100U)
+#define DEMO_E_OUT_OF_RANGE       (0x20U)   /* Service specific Return Code (0x20..0x5E) */
+#define DEMO_DISTANCE_BASE_MM     (500U)    /* Fake sensor: 500..690 mm, +10 mm per second */
+#define DEMO_DISTANCE_STEP_MM     (10U)
+#define DEMO_DISTANCE_STEPS       (20U)
+#define DEMO_SUB_LEN              (4U)
 
 /* PRIVATE TYPES *****************************************************************************************************************
  ********************************************************************************************************************************/
@@ -152,7 +150,7 @@ static someip_return_code_t prv_on_set_brightness(IN someip_message_t *p_request
 static someip_return_code_t prv_on_get_brightness(IN someip_message_t *p_request, INOUT someip_ser_cursor_t *p_response,
                                                   INOUT void *p_ctx);
 static someip_result_t prv_ser_brightness(INOUT someip_ser_cursor_t *p_payload, INOUT void *p_ctx);
-static someip_result_t prv_ser_distance(INOUT someip_ser_cursor_t *p_payload, INOUT void *p_ctx);
+static someip_result_t prv_ser_distance  (INOUT someip_ser_cursor_t *p_payload, INOUT void *p_ctx);
 
 /* PRIVATE VARIABLES *************************************************************************************************************
  ********************************************************************************************************************************/
@@ -164,11 +162,13 @@ static const someip_endpoint_t s_ccu = {
     .port      = TEST_SOMEIP_PORT,
 };
 
-/** @brief Driver configuration: S3 FSPI pins, 2 KB per socket, polling (no INTn, no RSTn = software reset) */
+/** @brief   Driver configuration: default pins of the target (W5500.h), 2 KB per socket, polling (irq_cb = NULL)
+ *  @details max_xfer_bytes = one full datagram per BytesWrite / BytesRead. is_dma_en is required by UDPSendTo / UDPRecvFrom.
+ *           is_phy_forced = 0: PHY mode from the PMODE pins (auto on most modules). */
 static const ze_w5500_cfg_t s_eth_cfg = {
     .spi = {
         .clock_hz        = TEST_SPI_CLOCK_HZ,
-        .max_xfer_bytes  = ZE_W5500_UDP_MAX_SIZE, /* One full datagram per BytesWrite / BytesRead */
+        .max_xfer_bytes  = ZE_W5500_UDP_MAX_SIZE,
         .lock_timeout_us = ZE_SPI_LOCK_TIMEOUT_US,
         .host_id         = (int32_t)SPI2_HOST,
         .pin_sclk        = ZE_W5500_PIN_SCLK,
@@ -177,9 +177,9 @@ static const ze_w5500_cfg_t s_eth_cfg = {
         .pin_cs          = ZE_W5500_PIN_CS,
         .mode            = (uint8_t)ZE_SPI_MODE_0,
         .addr_bits       = ZE_W5500_SPI_ADDR_BITS,
-        .is_dma_en       = 1U,                    /* Required by UDPSendTo / UDPRecvFrom */
+        .is_dma_en       = 1U,
     },
-    .irq_cb        = NULL,                        /* Polling */
+    .irq_cb        = NULL,
     .p_irq_ctx     = NULL,
     .mac           = ZE_ETH_MAC_ARRAY,
     .ipv4          = TEST_IPV4,
@@ -190,7 +190,7 @@ static const ze_w5500_cfg_t s_eth_cfg = {
     .int_level     = 0U,
     .ir_mask       = 0U,
     .sn_imr        = (uint8_t)ZE_W5500_SN_IR_RECV | (uint8_t)ZE_W5500_SN_IR_SEND_OK | (uint8_t)ZE_W5500_SN_IR_TIMEOUT,
-    .is_phy_forced = 0U,                          /* PHY mode from the PMODE pins (auto on most modules) */
+    .is_phy_forced = 0U,
     .phy_opmdc     = (uint8_t)ZE_W5500_OPMDC_ALL_AUTO,
     .pin_rst       = ZE_W5500_PIN_RST,
     .pin_int       = ZE_W5500_PIN_INT,
@@ -228,38 +228,46 @@ static const someip_handler_cfg_t s_handlers[] = {
 
 /** @brief Events of both services */
 static const someip_event_cfg_t s_events[] = {
-    {.serialize         = prv_ser_brightness,
-     .cycle_ms          = 0U,
-     .service_id        = DEMO_SERVICE_ID,
-     .event_id          = DEMO_EVENT_BRIGHTNESS,
-     .interface_version = DEMO_INTERFACE_VERSION,
-     .is_field          = 1U,
-     .session_active    = 1U},
-    {.serialize         = prv_ser_distance,
-     .cycle_ms          = DEMO_DISTANCE_CYCLE_MS,
-     .service_id        = DEMO_DIST_SERVICE_ID,
-     .event_id          = DEMO_EVENT_DISTANCE,
-     .interface_version = DEMO_INTERFACE_VERSION,
-     .is_field          = 0U,
-     .session_active    = 1U},
+    {
+        .serialize         = prv_ser_brightness,
+        .cycle_ms          = 0U,
+        .service_id        = DEMO_SERVICE_ID,
+        .event_id          = DEMO_EVENT_BRIGHTNESS,
+        .interface_version = DEMO_INTERFACE_VERSION,
+        .is_field          = 1U,
+        .session_active    = 1U,
+    },
+    {
+        .serialize         = prv_ser_distance,
+        .cycle_ms          = DEMO_DISTANCE_CYCLE_MS,
+        .service_id        = DEMO_DIST_SERVICE_ID,
+        .event_id          = DEMO_EVENT_DISTANCE,
+        .interface_version = DEMO_INTERFACE_VERSION,
+        .is_field          = 0U,
+        .session_active    = 1U,
+    },
 };
 
-#define DEMO_EVENT_LEN (sizeof(s_events) / sizeof(s_events[0]))
+#define DEMO_EVENT_LEN    (sizeof(s_events) / sizeof(s_events[0]))
 
 static someip_event_state_t s_event_states[DEMO_EVENT_LEN];
 static someip_subscriber_t s_subscribers[DEMO_SUB_LEN];
 static someip_server_t s_server;
 static someip_publisher_t s_publisher;
-static demo_app_t s_app = {.distance_mm = DEMO_DISTANCE_BASE_MM, .brightness = 0U, .is_brightness_changed = false};
+static demo_app_t s_app = {
+    .distance_mm           = DEMO_DISTANCE_BASE_MM,
+    .brightness            = 0U,
+    .is_brightness_changed = false,
+};
 
 /** @brief SD multicast group (SD_MULTICAST_IP is project configuration, this value is the common choice) */
 static const uint8_t s_mc_group[ZE_W5500_IPV4_SIZE] = {224U, 244U, 224U, 245U};
 
 static uint8_t s_mc_tx[MC_TX_SIZE] __attribute__((aligned(4)));
-static bool s_is_mc_ready = false;  /* Socket 1 opened */
-static bool s_is_uc_ready = false;  /* Socket 2 opened */
-static uint32_t s_mc_count = 0U;    /* Group datagrams sent */
-static uint32_t s_mc_last_ms = 0U;  /* Time of the last group datagram */
+static bool s_is_mc_ready = false; /* Socket 1 opened */
+static bool s_is_uc_ready = false; /* Socket 2 opened */
+static uint32_t s_mc_count = 0U;   /* Group datagrams sent */
+static uint32_t s_mc_last_ms = 0U; /* Time of the last group datagram */
 
 /** @brief Index of each service in s_sd_services and s_sd_states, used by SOMEIP_SD_SetServiceState() */
 enum e_sd_service_idx {
@@ -303,17 +311,17 @@ static const someip_sd_service_cfg_t s_sd_services[] = {
     },
 };
 
-#define SD_SERVICE_LEN (sizeof(s_sd_services) / sizeof(s_sd_services[0]))
+#define SD_SERVICE_LEN    (sizeof(s_sd_services) / sizeof(s_sd_services[0]))
 
 static someip_sd_service_state_t s_sd_states[SD_SERVICE_LEN];
 static someip_sd_subscription_t s_sd_subs[SD_SUB_LEN];
 static someip_sd_peer_t s_sd_peers[SD_PEER_LEN];
 static someip_sd_t s_sd;
 static uint8_t s_sd_tx[SD_TX_SIZE] __attribute__((aligned(4)));
-static bool s_is_sd_ready = false;     /* SOMEIP_SD_Init done and both sockets open */
-static bool s_is_sensor_ready = false; /* Distance service reported to SD */
+static bool s_is_sd_ready = false;      /* SOMEIP_SD_Init done and both sockets open */
+static bool s_is_sensor_ready = false;  /* Distance service reported to SD */
 static uint32_t s_sd_link_last_ms = 0U; /* Time of the last link check */
-static uint32_t s_sd_start_ms = 0U;    /* Time SD started, the fake sensor counts from here */
+static uint32_t s_sd_start_ms = 0U;     /* Time SD started, the fake sensor counts from here */
 
 /* PRIVATE FUNCTIONS *************************************************************************************************************
  ********************************************************************************************************************************/
@@ -360,9 +368,9 @@ static const char *prv_err_str(in ze_err_t err) {
 static ze_err_t prv_step_log(in char ro_ptr p_step, in ze_err_t err) {
     /* PASS / FAIL in one line */
     if (ZE_OK == err) {
-        ZE_LOGI("[PASS] %s", p_step);
+       ZE_LOGI("[PASS] %s", p_step);
     } else {
-        ZE_LOGE("[FAIL] %s -> 0x%X %s", p_step, (unsigned int)err, prv_err_str(err));
+       ZE_LOGE("[FAIL] %s -> 0x%X %s", p_step, (unsigned int)err, prv_err_str(err));
     }
 
     /* Forward */
@@ -374,8 +382,7 @@ static ze_err_t prv_step_log(in char ro_ptr p_step, in ze_err_t err) {
  *  @param   p_peer Other side of the message
  *  @param   p_msg  Message (header + payload)
  *  @param   len    Number of bytes in p_msg */
-static void prv_msg_log(in char ro_ptr p_dir, in someip_endpoint_t ro_ptr p_peer, in uint8_t ro_ptr p_msg,
-                        in uint32_t len) {
+static void prv_msg_log(in char ro_ptr p_dir, in someip_endpoint_t ro_ptr p_peer, in uint8_t ro_ptr p_msg, in uint32_t len) {
     char line[(TEST_HEX_MAX * TEST_HEX_CHARS) + 1U];
     someip_header_t hdr;
     uint32_t idx = 0U;
@@ -384,11 +391,11 @@ static void prv_msg_log(in char ro_ptr p_dir, in someip_endpoint_t ro_ptr p_peer
     /* Header fields, the most useful part to read */
     if (SOMEIP_RES_OK == SOMEIP_HeaderDecode(p_msg, len, &hdr)) {
         ZE_LOGI("%s %u.%u.%u.%u:%u  srv=0x%04X id=0x%04X client=0x%04X session=0x%04X type=0x%02X rc=0x%02X len=%lu", p_dir,
-                p_peer->ipv4[0], p_peer->ipv4[1], p_peer->ipv4[2], p_peer->ipv4[3], p_peer->port, hdr.service_id,
-                hdr.method_id, hdr.client_id, hdr.session_id, hdr.message_type, hdr.return_code, (unsigned long)len);
+                p_peer->ipv4[0], p_peer->ipv4[1], p_peer->ipv4[2], p_peer->ipv4[3], p_peer->port, hdr.service_id, hdr.method_id,
+                hdr.client_id, hdr.session_id, hdr.message_type, hdr.return_code, (unsigned long)len);
     } else {
-        ZE_LOGW("%s %u.%u.%u.%u:%u  %lu bytes, not a SOME/IP header", p_dir, p_peer->ipv4[0], p_peer->ipv4[1],
-                p_peer->ipv4[2], p_peer->ipv4[3], p_peer->port, (unsigned long)len);
+        ZE_LOGW("%s %u.%u.%u.%u:%u  %lu bytes, not a SOME/IP header", p_dir, p_peer->ipv4[0], p_peer->ipv4[1], p_peer->ipv4[2],
+                p_peer->ipv4[3], p_peer->port, (unsigned long)len);
     }
 
     /* Raw bytes: three characters per byte */
@@ -397,7 +404,7 @@ static void prv_msg_log(in char ro_ptr p_dir, in someip_endpoint_t ro_ptr p_peer
         (void)snprintf(&line[pos], sizeof(line) - pos, "%02X ", p_msg[idx]);
         pos += TEST_HEX_CHARS;
     }
-    ZE_LOGI("      %s%s", line, (len > TEST_HEX_MAX) ? "..." : "");
+   ZE_LOGI("      %s%s", line, (len > TEST_HEX_MAX) ? "..." : "");
 }
 
 /** @brief   Short name of a SOME/IP result
@@ -432,8 +439,8 @@ static ze_err_t prv_test_open(void) {
 
     /* Nothing else can run */
     if (ZE_OK != err) {
-        ZE_LOGE("   check: 3V3/GND, SCLK=%d MOSI=%d MISO=%d CS=%d, W5500 module powered", ZE_W5500_PIN_SCLK,
-                ZE_W5500_PIN_MOSI, ZE_W5500_PIN_MISO, ZE_W5500_PIN_CS);
+        ZE_LOGE("   check: 3V3/GND, SCLK=%d MOSI=%d MISO=%d CS=%d, W5500 module powered", ZE_W5500_PIN_SCLK, ZE_W5500_PIN_MOSI,
+                ZE_W5500_PIN_MISO, ZE_W5500_PIN_CS);
         /* Report */
         return err;
     }
@@ -442,8 +449,8 @@ static ze_err_t prv_test_open(void) {
 
     /* Version 0x04 = SPI frames are read correctly */
     if (ZE_OK == err) {
-        ZE_LOGI("   version=0x%02X (expect 0x%02X) phycfgr=0x%02X ir=0x%02X sir=0x%02X", st.version, ZE_W5500_VERSION,
-                st.phycfgr, st.ir, st.sir);
+       ZE_LOGI("   version=0x%02X (expect 0x%02X) phycfgr=0x%02X ir=0x%02X sir=0x%02X", st.version, ZE_W5500_VERSION, st.phycfgr,
+                st.ir, st.sir);
     }
 
     /* Result */
@@ -476,10 +483,10 @@ static ze_err_t prv_test_addr(void) {
         return prv_step_log("3. Mac/IPv4/GW/Mask Get", err);
     }
 
-    ZE_LOGI("   MAC  %02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    ZE_LOGI("   IP   %u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
-    ZE_LOGI("   GW   %u.%u.%u.%u", gw[0], gw[1], gw[2], gw[3]);
-    ZE_LOGI("   MASK %u.%u.%u.%u", mask[0], mask[1], mask[2], mask[3]);
+   ZE_LOGI("   MAC  %02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+   ZE_LOGI("   IP   %u.%u.%u.%u", ip[0], ip[1], ip[2], ip[3]);
+   ZE_LOGI("   GW   %u.%u.%u.%u", gw[0], gw[1], gw[2], gw[3]);
+   ZE_LOGI("   MASK %u.%u.%u.%u", mask[0], mask[1], mask[2], mask[3]);
 
     /* Written by Open, read back now: a difference = SPI write or read problem */
     if ((0 != memcmp(mac, s_eth_cfg.mac, sizeof(mac))) || (0 != memcmp(ip, s_eth_cfg.ipv4, sizeof(ip))) ||
@@ -498,18 +505,18 @@ static ze_err_t prv_test_link(void) {
     uint32_t waited_ms = 0U;
     ze_err_t err = ZE_W5500_StatusRead(&s_eth, &st);
 
-    ZE_LOGI("4. Waiting for link (plug the cable, max %u s)...", (unsigned int)(TEST_LINK_WAIT_MS / 1000U));
+   ZE_LOGI("4. Waiting for link (plug the cable, max %u s)...", (unsigned int)(TEST_LINK_WAIT_MS / 1000U));
 
     /* Poll every 500 ms */
     while ((ZE_OK == err) && (0U == st.is_link_up) && (waited_ms < TEST_LINK_WAIT_MS)) {
-        vTaskDelay(pdMS_TO_TICKS(TEST_LINK_POLL_MS));
+       vTaskDelay(pdMS_TO_TICKS(TEST_LINK_POLL_MS));
         waited_ms += TEST_LINK_POLL_MS;
         err = ZE_W5500_StatusRead(&s_eth, &st);
     }
 
     /* Link up: show what the PHY negotiated */
     if ((ZE_OK == err) && (0U != st.is_link_up)) {
-        ZE_LOGI("   link UP, %s, %s duplex", (0U != st.is_100m) ? "100 Mbps" : "10 Mbps",
+       ZE_LOGI("   link UP, %s, %s duplex", (0U != st.is_100m) ? "100 Mbps" : "10 Mbps",
                 (0U != st.is_full_duplex) ? "full" : "half");
     } else if (ZE_OK == err) {
         err = ZE_W5500_ERR_LINK;
@@ -538,12 +545,12 @@ static someip_result_t prv_udp_send(IN someip_endpoint_t *p_peer, IN uint8_t *p_
         return SOMEIP_RES_E_TRANSPORT;
     }
 
-    prv_msg_log("TX ->", p_peer, p_msg, msg_len);
+   prv_msg_log("TX ->", p_peer, p_msg, msg_len);
     err = ZE_W5500_UDPSendTo(&s_eth, TEST_SOCK, p_peer->ipv4, p_peer->port, p_msg, (ze_size_t)msg_len);
 
     /* TIMEOUT = no ARP reply (laptop IP) or no SEND_OK, LINK = cable out */
     if (ZE_OK != err) {
-        ZE_LOGE("      UDPSendTo -> 0x%X %s", (unsigned int)err, prv_err_str(err));
+       ZE_LOGE("      UDPSendTo -> 0x%X %s", (unsigned int)err, prv_err_str(err));
 
         /* Report */
         return SOMEIP_RES_E_TRANSPORT;
@@ -565,7 +572,7 @@ static someip_return_code_t prv_on_set_brightness(IN someip_message_t *p_request
 
     /* Payload must hold one uint8 */
     if (SOMEIP_RES_OK != SOMEIP_DeserReadU8(&reader, &level)) {
-        ZE_LOGW("      SetBrightness: empty payload -> E_MALFORMED_MESSAGE");
+       ZE_LOGW("      SetBrightness: empty payload -> E_MALFORMED_MESSAGE");
 
         /* Server answers with ERROR E_MALFORMED_MESSAGE */
         return SOMEIP_E_MALFORMED_MESSAGE;
@@ -573,7 +580,7 @@ static someip_return_code_t prv_on_set_brightness(IN someip_message_t *p_request
 
     /* Value outside 0..100: keep the old value and tell the client why */
     if (DEMO_BRIGHTNESS_MAX < level) {
-        ZE_LOGW("      SetBrightness(%u) rejected, out of range", level);
+       ZE_LOGW("      SetBrightness(%u) rejected, out of range", level);
         (void)SOMEIP_SerWriteU8(p_response, p_app->brightness);
 
         /* Application error carried by the RESPONSE */
@@ -586,7 +593,7 @@ static someip_return_code_t prv_on_set_brightness(IN someip_message_t *p_request
         p_app->is_brightness_changed = true;
     }
 
-    ZE_LOGI("      SetBrightness(%u) applied", level);
+   ZE_LOGI("      SetBrightness(%u) applied", level);
     (void)SOMEIP_SerWriteU8(p_response, p_app->brightness);
 
     /* Success */
@@ -597,7 +604,7 @@ static someip_return_code_t prv_on_set_brightness(IN someip_message_t *p_request
 static someip_return_code_t prv_on_get_brightness(IN someip_message_t *p_request, INOUT someip_ser_cursor_t *p_response,
                                                   INOUT void *p_ctx) {
     (void)p_request;
-    ZE_LOGI("      GetBrightness() -> %u", ((demo_app_t *)p_ctx)->brightness);
+   ZE_LOGI("      GetBrightness() -> %u", ((demo_app_t *)p_ctx)->brightness);
 
     /* Getter and notifier use the same serialize function, so they always send the same value */
     return (SOMEIP_RES_OK == prv_ser_brightness(p_response, p_ctx)) ? SOMEIP_E_OK : SOMEIP_E_NOT_OK;
@@ -622,7 +629,7 @@ static ze_err_t prv_test_udp(void) {
 
     /* Socket ready: the chip now stores every datagram sent to port 30501 */
     if (ZE_OK == err) {
-        ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", TEST_SOCK, TEST_IP_ARGS, TEST_SOMEIP_PORT);
+       ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", TEST_SOCK, TEST_IP_ARGS, TEST_SOMEIP_PORT);
     }
 
     /* Result */
@@ -657,7 +664,7 @@ static someip_result_t prv_test_someip(void) {
 
     /* Server configuration rejected */
     if (SOMEIP_RES_OK != res) {
-        ZE_LOGE("[FAIL] 7. SOMEIP_ServerInit -> %d %s", res, prv_res_str(res));
+       ZE_LOGE("[FAIL] 7. SOMEIP_ServerInit -> %d %s", res, prv_res_str(res));
 
         /* Report */
         return res;
@@ -667,7 +674,7 @@ static someip_result_t prv_test_someip(void) {
 
     /* Publisher configuration rejected */
     if (SOMEIP_RES_OK != res) {
-        ZE_LOGE("[FAIL] 7. SOMEIP_PublisherInit -> %d %s", res, prv_res_str(res));
+       ZE_LOGE("[FAIL] 7. SOMEIP_PublisherInit -> %d %s", res, prv_res_str(res));
 
         /* Report */
         return res;
@@ -675,28 +682,28 @@ static someip_result_t prv_test_someip(void) {
 
     /* With SD the laptop subscribes by itself: no static subscriber */
     if (0U != TEST_SD_EN) {
-        ZE_LOGI("[PASS] 7. SOME/IP server + publisher ready, subscribers come from SD");
+       ZE_LOGI("[PASS] 7. SOME/IP server + publisher ready, subscribers come from SD");
 
         /* Ready */
         return SOMEIP_RES_OK;
     }
 
     /* Field: the current value is sent right away [PRS_SOMEIP_00909] */
-    ZE_LOGI("7. Subscribe CCU to field 0x8001 -> initial NOTIFICATION");
+   ZE_LOGI("7. Subscribe CCU to field 0x8001 -> initial NOTIFICATION");
     res = SOMEIP_EventSubscribe(&s_publisher, DEMO_SERVICE_ID, DEMO_EVENT_BRIGHTNESS, &s_ccu);
     if (SOMEIP_RES_OK != res) {
         /* Still subscribed when only the send failed (laptop not ready yet) */
-        ZE_LOGW("   subscribe 0x8001 -> %d %s", res, prv_res_str(res));
+       ZE_LOGW("   subscribe 0x8001 -> %d %s", res, prv_res_str(res));
     }
 
     /* Event: nothing is sent now, SOMEIP_EventMainFunction() sends it every 2 s */
-    ZE_LOGI("7. Subscribe CCU to event 0x8002 (cyclic %u ms)", DEMO_DISTANCE_CYCLE_MS);
+   ZE_LOGI("7. Subscribe CCU to event 0x8002 (cyclic %u ms)", DEMO_DISTANCE_CYCLE_MS);
     res = SOMEIP_EventSubscribe(&s_publisher, DEMO_DIST_SERVICE_ID, DEMO_EVENT_DISTANCE, &s_ccu);
     if (SOMEIP_RES_OK != res) {
-        ZE_LOGW("   subscribe 0x8002 -> %d %s", res, prv_res_str(res));
+       ZE_LOGW("   subscribe 0x8002 -> %d %s", res, prv_res_str(res));
     }
 
-    ZE_LOGI("[PASS] 7. SOME/IP server + publisher ready");
+   ZE_LOGI("[PASS] 7. SOME/IP server + publisher ready");
 
     /* The service runs even if the laptop was not there for the initial value */
     return SOMEIP_RES_OK;
@@ -704,7 +711,11 @@ static someip_result_t prv_test_someip(void) {
 
 /** @brief   Give every waiting datagram to the SOME/IP server */
 static void prv_rx_poll(void) {
-    someip_endpoint_t peer = {.transport = SOMEIP_TRANSPORT_UDP, .ipv4 = {0U}, .port = 0U};
+    someip_endpoint_t peer = {
+        .transport = SOMEIP_TRANSPORT_UDP,
+        .ipv4      = {0U},
+        .port      = 0U,
+    };
     someip_result_t res = SOMEIP_RES_OK;
     ze_size_t len = 0U;
     ze_err_t err = ZE_OK;
@@ -714,15 +725,15 @@ static void prv_rx_poll(void) {
 
         /* One datagram: the server checks it, calls the handler and sends the answer back to peer */
         if ((ZE_OK == err) && (0U != len)) {
-            prv_msg_log("RX <-", &peer, s_rx_buf, (uint32_t)len);
+           prv_msg_log("RX <-", &peer, s_rx_buf, (uint32_t)len);
             res = SOMEIP_ServerProcess(&s_server, &peer, s_rx_buf, (uint32_t)len);
 
             /* Dropped or not answered (an ERROR answer is still OK) */
             if (SOMEIP_RES_OK != res) {
-                ZE_LOGW("      ServerProcess -> %d %s", res, prv_res_str(res));
+               ZE_LOGW("      ServerProcess -> %d %s", res, prv_res_str(res));
             }
         } else if (ZE_OK != err) {
-            ZE_LOGE("RX -> 0x%X %s", (unsigned int)err, prv_err_str(err));
+           ZE_LOGE("RX -> 0x%X %s", (unsigned int)err, prv_err_str(err));
 
             /* RX buffer not consistent: the only way back is to reopen the socket */
             if (ZE_ERR_INVALID_STATE == err) {
@@ -752,7 +763,7 @@ static void prv_test_mcast(void) {
 
     /* Unicast socket ready */
     if (s_is_uc_ready) {
-        ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", UC_SOCK, TEST_IP_ARGS, MC_PORT);
+       ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", UC_SOCK, TEST_IP_ARGS, MC_PORT);
     }
 }
 
@@ -777,10 +788,10 @@ static void prv_mc_send(in uint32_t now_ms) {
 
     /* SEND_OK or the reason it failed (TIMEOUT here would mean the chip tried ARP) */
     if (ZE_OK == err) {
-        ZE_LOGI("[MC sock%u] -> %u.%u.%u.%u:%u \"%s\" (%lld us)", MC_SOCK, s_mc_group[0], s_mc_group[1], s_mc_group[2],
+       ZE_LOGI("[MC sock%u] -> %u.%u.%u.%u:%u \"%s\" (%lld us)", MC_SOCK, s_mc_group[0], s_mc_group[1], s_mc_group[2],
                 s_mc_group[3], MC_PORT, (char *)s_mc_tx, (long long)(esp_timer_get_time() - start_us));
     } else {
-        ZE_LOGE("[MC sock%u] -> group failed 0x%X %s (%lld us)", MC_SOCK, (unsigned int)err, prv_err_str(err),
+       ZE_LOGE("[MC sock%u] -> group failed 0x%X %s (%lld us)", MC_SOCK, (unsigned int)err, prv_err_str(err),
                 (long long)(esp_timer_get_time() - start_us));
     }
 }
@@ -800,9 +811,8 @@ static void prv_mc_poll(in uint8_t sock_idx, in char ro_ptr p_tag) {
 
         /* One datagram: the socket it arrived on tells multicast from unicast */
         if ((ZE_OK == err) && (0U != len)) {
-            ZE_LOGI("[%s sock%u] <- %u.%u.%u.%u:%u len=%u \"%.*s\"", p_tag, sock_idx, src_ip[0], src_ip[1], src_ip[2],
-                    src_ip[3], src_port, (unsigned int)len, ((int)len < MC_TEXT_MAX) ? (int)len : MC_TEXT_MAX,
-                    (char *)s_rx_buf);
+            ZE_LOGI("[%s sock%u] <- %u.%u.%u.%u:%u len=%u \"%.*s\"", p_tag, sock_idx, src_ip[0], src_ip[1], src_ip[2], src_ip[3],
+                    src_port, (unsigned int)len, ((int)len < MC_TEXT_MAX) ? (int)len : MC_TEXT_MAX, (char *)s_rx_buf);
 
             /* Unicast socket: answer by unicast from port 30490, like a SubscribeAck would */
             if (UC_SOCK == sock_idx) {
@@ -813,7 +823,7 @@ static void prv_mc_poll(in uint8_t sock_idx, in char ro_ptr p_tag) {
                 (void)prv_step_log("   UC echo", err);
             }
         } else if (ZE_OK != err) {
-            ZE_LOGE("[%s sock%u] RX -> 0x%X %s", p_tag, sock_idx, (unsigned int)err, prv_err_str(err));
+           ZE_LOGE("[%s sock%u] RX -> 0x%X %s", p_tag, sock_idx, (unsigned int)err, prv_err_str(err));
         }
         /* Stop when empty (len = 0) or on an error */
     } while ((ZE_OK == err) && (0U != len));
@@ -832,12 +842,12 @@ static someip_result_t prv_sd_send(IN someip_endpoint_t *p_peer, IN uint8_t *p_m
     ze_err_t err = ZE_OK;
 
     (void)p_ctx;
-    prv_msg_log((MC_SOCK == sock_idx) ? "SD MC ->" : "SD UC ->", p_peer, p_msg, msg_len);
+   prv_msg_log((MC_SOCK == sock_idx) ? "SD MC ->" : "SD UC ->", p_peer, p_msg, msg_len);
     err = ZE_W5500_UDPSendTo(&s_eth, sock_idx, p_peer->ipv4, p_peer->port, p_msg, (ze_size_t)msg_len);
 
     /* TIMEOUT = no ARP reply (laptop gone), LINK = cable out */
     if (ZE_OK != err) {
-        ZE_LOGE("      SD UDPSendTo -> 0x%X %s", (unsigned int)err, prv_err_str(err));
+       ZE_LOGE("      SD UDPSendTo -> 0x%X %s", (unsigned int)err, prv_err_str(err));
 
         /* Report */
         return SOMEIP_RES_E_TRANSPORT;
@@ -882,16 +892,16 @@ static void prv_test_sd(void) {
             .request_response_delay_max_ms = SD_RESPONSE_MAX_MS,
             .repetitions_max               = SD_REPETITIONS_MAX,
         },
-        .tx_buf_size = SD_TX_SIZE,
-        .service_len = (uint16_t)SD_SERVICE_LEN,
-        .sub_len     = (uint16_t)SD_SUB_LEN,
-        .peer_len    = (uint16_t)SD_PEER_LEN,
+        .tx_buf_size        = SD_TX_SIZE,
+        .service_len        = (uint16_t)SD_SERVICE_LEN,
+        .sub_len            = (uint16_t)SD_SUB_LEN,
+        .peer_len           = (uint16_t)SD_PEER_LEN,
     };
     someip_result_t res = SOMEIP_RES_OK;
 
     /* SD needs the group (Offer, Find) and unicast (Subscribe, Ack) */
     if ((!s_is_mc_ready) || (!s_is_uc_ready)) {
-        ZE_LOGE("[FAIL] 9. SD needs sockets %u and %u", MC_SOCK, UC_SOCK);
+       ZE_LOGE("[FAIL] 9. SD needs sockets %u and %u", MC_SOCK, UC_SOCK);
 
         /* SD stays off */
         return;
@@ -909,10 +919,10 @@ static void prv_test_sd(void) {
 
     /* Result */
     if (s_is_sd_ready) {
-        ZE_LOGI("[PASS] 9. SOME/IP-SD ready: Light 0x%04X now, Distance 0x%04X in %u ms", DEMO_SERVICE_ID,
-                DEMO_DIST_SERVICE_ID, SD_SENSOR_START_MS);
+        ZE_LOGI("[PASS] 9. SOME/IP-SD ready: Light 0x%04X now, Distance 0x%04X in %u ms", DEMO_SERVICE_ID, DEMO_DIST_SERVICE_ID,
+                SD_SENSOR_START_MS);
     } else {
-        ZE_LOGE("[FAIL] 9. SOME/IP-SD -> %d %s", res, prv_res_str(res));
+       ZE_LOGE("[FAIL] 9. SOME/IP-SD -> %d %s", res, prv_res_str(res));
     }
 }
 
@@ -946,7 +956,7 @@ static void prv_sd_sensor_poll(in uint32_t now_ms) {
     }
 
     s_is_sensor_ready = true;
-    ZE_LOGI("Distance sensor ready -> offer service 0x%04X", DEMO_DIST_SERVICE_ID);
+   ZE_LOGI("Distance sensor ready -> offer service 0x%04X", DEMO_DIST_SERVICE_ID);
     (void)SOMEIP_SD_SetServiceState(&s_sd, (uint16_t)SD_IDX_DISTANCE, true, now_ms);
 }
 
@@ -955,7 +965,11 @@ static void prv_sd_sensor_poll(in uint32_t now_ms) {
  *  @param   is_multicast true for MC_SOCK: SD answers a multicast Find later, a unicast Find at once
  *  @param   now_ms       Current time in milliseconds */
 static void prv_sd_poll(in uint8_t sock_idx, in bool is_multicast, in uint32_t now_ms) {
-    someip_endpoint_t peer = {.transport = SOMEIP_TRANSPORT_UDP, .ipv4 = {0U}, .port = 0U};
+    someip_endpoint_t peer = {
+        .transport = SOMEIP_TRANSPORT_UDP,
+        .ipv4      = {0U},
+        .port      = 0U,
+    };
     someip_message_t msg;
     someip_result_t res = SOMEIP_RES_OK;
     uint32_t pos = 0U;
@@ -967,7 +981,7 @@ static void prv_sd_poll(in uint8_t sock_idx, in bool is_multicast, in uint32_t n
 
         /* One datagram: the socket it arrived on tells multicast from unicast */
         if ((ZE_OK == err) && (0U != len)) {
-            prv_msg_log(is_multicast ? "SD MC <-" : "SD UC <-", &peer, s_rx_buf, (uint32_t)len);
+           prv_msg_log(is_multicast ? "SD MC <-" : "SD UC <-", &peer, s_rx_buf, (uint32_t)len);
             pos = 0U;
             res = SOMEIP_MessageNext(s_rx_buf, (uint32_t)len, &pos, &msg);
 
@@ -979,14 +993,14 @@ static void prv_sd_poll(in uint8_t sock_idx, in bool is_multicast, in uint32_t n
 
             /* Malformed, peer table full, or the answer was not sent */
             if (SOMEIP_RES_OK != res) {
-                ZE_LOGW("      SD message -> %d %s", res, prv_res_str(res));
+               ZE_LOGW("      SD message -> %d %s", res, prv_res_str(res));
             }
         } else if (ZE_OK != err) {
-            ZE_LOGE("[SD sock%u] RX -> 0x%X %s", sock_idx, (unsigned int)err, prv_err_str(err));
+           ZE_LOGE("[SD sock%u] RX -> 0x%X %s", sock_idx, (unsigned int)err, prv_err_str(err));
 
             /* RX buffer not consistent: reopen both SD sockets */
             if (ZE_ERR_INVALID_STATE == err) {
-                prv_test_mcast();
+               prv_test_mcast();
             }
         }
         /* Stop when empty (len = 0) or on an error */
@@ -1000,7 +1014,7 @@ static void prv_test_task(void *p_arg) {
     ze_err_t err = ZE_OK;
 
     (void)p_arg;
-    ZE_LOGI("===== W5500 + SOME/IP bring-up test =====");
+   ZE_LOGI("===== W5500 + SOME/IP bring-up test =====");
 
     err = prv_test_open();
 
@@ -1008,7 +1022,7 @@ static void prv_test_task(void *p_arg) {
     if (ZE_OK == err) {
         (void)prv_test_addr();
         (void)prv_test_link();
-        ZE_LOGI("5. Now on the laptop: ping " TEST_IP_FMT " (the W5500 answers by itself)", TEST_IP_ARGS);
+       ZE_LOGI("5. Now on the laptop: ping " TEST_IP_FMT " (the W5500 answers by itself)", TEST_IP_ARGS);
         err = prv_test_udp();
     }
 
@@ -1019,25 +1033,25 @@ static void prv_test_task(void *p_arg) {
 
     /* Chip, socket or SOME/IP not usable: stop here, the log says why */
     if (ZE_OK != err) {
-        ZE_LOGE("===== test stopped =====");
-        vTaskDelete(NULL);
+       ZE_LOGE    ("===== test stopped =====");
+       vTaskDelete(NULL);
     }
 
     ZE_LOGI("===== SOME/IP Light 0x%04X + Distance 0x%04X on :%u, event 0x%04X every %u ms =====", DEMO_SERVICE_ID,
             DEMO_DIST_SERVICE_ID, TEST_SOMEIP_PORT, DEMO_EVENT_DISTANCE, DEMO_DISTANCE_CYCLE_MS);
 
-    prv_test_mcast();
+   prv_test_mcast();
 
     /* Service Discovery on the two sockets just opened */
     if (0U != TEST_SD_EN) {
-        prv_test_sd();
+       prv_test_sd();
     }
 
     for (;;) {
         now_ms = (uint32_t)(esp_timer_get_time() / TEST_US_PER_MS);
 
         /* 1. Requests from the CCU */
-        prv_rx_poll();
+       prv_rx_poll();
 
         /* 2. Update on change: SetBrightness changed the field value */
         if (s_app.is_brightness_changed) {
@@ -1046,34 +1060,35 @@ static void prv_test_task(void *p_arg) {
         }
 
         /* 3. Fake sensor (+10 mm per second), sent by the cyclic update every 2 s */
-        s_app.distance_mm = (uint16_t)(DEMO_DISTANCE_BASE_MM + (DEMO_DISTANCE_STEP_MM * ((now_ms / 1000U) % DEMO_DISTANCE_STEPS)));
+        s_app.distance_mm = (uint16_t)(DEMO_DISTANCE_BASE_MM +
+                                       (DEMO_DISTANCE_STEP_MM * ((now_ms / 1000U) % DEMO_DISTANCE_STEPS)));
         (void)SOMEIP_EventMainFunction(&s_publisher, now_ms);
 
         /* 4. SOME/IP-SD: link and service state, received Find / Subscribe, then the timers (Offer, TTL) */
         if (s_is_sd_ready) {
-            prv_sd_link_poll(now_ms);
-            prv_sd_sensor_poll(now_ms);
-            prv_sd_poll(MC_SOCK, true, now_ms);
-            prv_sd_poll(UC_SOCK, false, now_ms);
+           prv_sd_link_poll  (now_ms);
+           prv_sd_sensor_poll(now_ms);
+           prv_sd_poll       (MC_SOCK, true, now_ms);
+           prv_sd_poll       (UC_SOCK, false, now_ms);
             (void)SOMEIP_SD_MainFunction(&s_sd, now_ms);
         }
 
         /* 5. Multicast text test (step 8), only without SD: its datagrams are not SD messages */
         if (0U == TEST_SD_EN) {
-            prv_mc_send(now_ms);
+           prv_mc_send(now_ms);
 
             /* Group socket */
             if (s_is_mc_ready) {
-                prv_mc_poll(MC_SOCK, "MC");
+               prv_mc_poll(MC_SOCK, "MC");
             }
 
             /* Unicast socket */
             if (s_is_uc_ready) {
-                prv_mc_poll(UC_SOCK, "UC");
+               prv_mc_poll(UC_SOCK, "UC");
             }
         }
 
-        vTaskDelay(pdMS_TO_TICKS(TEST_LOOP_MS));
+       vTaskDelay(pdMS_TO_TICKS(TEST_LOOP_MS));
     }
 }
 
@@ -1087,8 +1102,6 @@ ze_err_t ZE_W5500_TestStart(void) {
     /* Result */
     return (pdPASS == ret) ? ZE_OK : ZE_ERR_NO_MEM;
 }
-
-#endif /* ZE_BUILD_FRONT_ECU_EN */
 
 /* EOF ***************************************************************************************************************************
  ********************************************************************************************************************************/
