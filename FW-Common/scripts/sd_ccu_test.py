@@ -3,8 +3,8 @@
 
 The ZECU runs FW-ESP/main/W5500_Test.c with TEST_SD_EN = 1. Laptop Ethernet adapter: 10.0.0.10 / 255.255.255.0.
 The ZECU offers two services: Light 0x1001 (brightness) and Distance 0x1002 (fake sensor, offered 3 s after start).
-Their address is NOT known here: it is taken from the Offers. Two boards may be on the network (TEST_NODE 1 = 10.0.0.30,
-2 = 10.0.0.40): they offer the same services with Instance ID 1 or 2, and --instance selects the board to test.
+Their address is NOT known here: it is taken from the Offers. The front ECU (10.0.0.30) uses Instance ID 1;
+--instance 2 is for a second ECU that offers the same services (not built today).
 
 Steps, each one is a PASS / FAIL check:
   1  Find (multicast) -> Offer            both services, IP and port learned from the Offer
@@ -18,7 +18,7 @@ Steps, each one is a PASS / FAIL check:
 
 Usage:
   python sd_ccu_test.py              run the checks, exit code 0 = all passed
-  python sd_ccu_test.py --instance 2 test board 2 (default: board 1)
+  python sd_ccu_test.py --instance 2 test the back ECU (default 1: front ECU)
   python sd_ccu_test.py --monitor    then keep the subscription and print everything until Ctrl+C
 """
 
@@ -372,7 +372,7 @@ def main():
     parser = argparse.ArgumentParser(description="SOME/IP-SD test client (CCU) for the ZECU")
     parser.add_argument("--ip", default="10.0.0.10", help="IP of the laptop Ethernet adapter (default %(default)s)")
     parser.add_argument("--port", type=int, default=30501, help="UDP port that receives the events (default %(default)s)")
-    parser.add_argument("--instance", type=int, choices=(1, 2), default=1, help="board to test (default %(default)s)")
+    parser.add_argument("--instance", type=int, choices=(1, 2), default=1, help="ECU to test: 1 front, 2 back (default %(default)s)")
     parser.add_argument("--monitor", action="store_true", help="after the checks keep running until Ctrl+C")
     args = parser.parse_args()
 

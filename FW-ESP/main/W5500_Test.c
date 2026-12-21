@@ -6,7 +6,7 @@
  *      Polling only (no INTn). One task checks the driver step by step, then runs the SOME/IP "Light" service of
  *      the loopback demo over real UDP: the laptop plays the CCU client (someip_ccu.py).
  *      Laptop setup: Ethernet adapter with static IP 10.0.0.10 / 255.255.255.0.
- *      Two boards use this file, TEST_NODE selects the addresses: 1 = 10.0.0.30, 2 = 10.0.0.40 (below: node 1).
+ *      Built only for the front ECU (ZE_BUILD_FRONT_ECU_*_EN in FW-Config.h), address 10.0.0.30.
  *      @verbatim
  *      Step  API                           Pass when                             Laptop side
  *      ----  ----------------------------  ------------------------------------  -------------------------------
@@ -73,22 +73,12 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define TEST_NODE              (1U)     /* Board to build for: 1 or 2. Change it before flashing the other board */
-
-/* Each board needs its own MAC, IP and SOME/IP Instance ID (both offer the same Service IDs) */
-#if (1U == TEST_NODE)
-    #define TEST_MAC         {0x02U, 0x5AU, 0x45U, 0x00U, 0x00U, 0x01U} /* Locally administered unicast */
-    #define TEST_IPV4        {10U, 0U, 0U, 30U}
-    #define TEST_IPV4_STR    "10.0.0.30"
-    #define DEMO_INSTANCE_ID (0x0001U)
-#elif (2U == TEST_NODE)
-    #define TEST_MAC         {0xFCU, 0x01U, 0x2CU, 0xCFU, 0xD5U, 0x4CU} /* ZE_ETH_MAC_ADDR of ZE-Master */
-    #define TEST_IPV4        {10U, 0U, 0U, 40U}                         /* ZE_ETH_HOST_IP_ADDR: 0A.00.00.28 hex */
-    #define TEST_IPV4_STR    "10.0.0.40"
-    #define DEMO_INSTANCE_ID (0x0002U)
-#else
-    #error "TEST_NODE must be 1 or 2"
-#endif
+/* Address of this board, from the ECU selected in FW-Config.h */
+#define TEST_IPV4                                                                                                                \
+    {(uint8_t)(ZE_ETH_HOST_IP_ADDR >> 24U), (uint8_t)(ZE_ETH_HOST_IP_ADDR >> 16U), (uint8_t)(ZE_ETH_HOST_IP_ADDR >> 8U),         \
+     (uint8_t)ZE_ETH_HOST_IP_ADDR}
+#define TEST_IP_FMT            "%u.%u.%u.%u"
+#define TEST_IP_ARGS           s_eth_cfg.ipv4[0], s_eth_cfg.ipv4[1], s_eth_cfg.ipv4[2], s_eth_cfg.ipv4[3]
 
 #define TEST_TASK_STACK        (6144U)
 #define TEST_TASK_PRIO         (5U)
@@ -127,6 +117,7 @@
 
 #define DEMO_SERVICE_ID        (0x1001U) /* Light: brightness */
 #define DEMO_DIST_SERVICE_ID   (0x1002U) /* Distance: fake sensor */
+#define DEMO_INSTANCE_ID       (0x0001U) /* Front ECU */
 #define DEMO_EVENTGROUP_ID     (0x0001U)
 #define DEMO_INTERFACE_VERSION (1U)
 #define DEMO_METHOD_SET        (0x0001U)
@@ -140,6 +131,8 @@
 #define DEMO_DISTANCE_STEP_MM  (10U)
 #define DEMO_DISTANCE_STEPS    (20U)
 #define DEMO_SUB_LEN           (4U)
+
+#if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
 
 /* PRIVATE TYPES *****************************************************************************************************************
  ********************************************************************************************************************************/
@@ -188,7 +181,7 @@ static const ze_w5500_cfg_t s_eth_cfg = {
     },
     .irq_cb        = NULL,                        /* Polling */
     .p_irq_ctx     = NULL,
-    .mac           = TEST_MAC,
+    .mac           = ZE_ETH_MAC_ARRAY,
     .ipv4          = TEST_IPV4,
     .gateway       = {10U, 0U, 0U, 1U},
     .subnet_mask   = {255U, 255U, 255U, 0U},
@@ -629,7 +622,7 @@ static ze_err_t prv_test_udp(void) {
 
     /* Socket ready: the chip now stores every datagram sent to port 30501 */
     if (ZE_OK == err) {
-        ZE_LOGI("   socket %u listens on " TEST_IPV4_STR ":%u", TEST_SOCK, TEST_SOMEIP_PORT);
+        ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", TEST_SOCK, TEST_IP_ARGS, TEST_SOMEIP_PORT);
     }
 
     /* Result */
@@ -759,7 +752,7 @@ static void prv_test_mcast(void) {
 
     /* Unicast socket ready */
     if (s_is_uc_ready) {
-        ZE_LOGI("   socket %u listens on " TEST_IPV4_STR ":%u", UC_SOCK, MC_PORT);
+        ZE_LOGI("   socket %u listens on " TEST_IP_FMT ":%u", UC_SOCK, TEST_IP_ARGS, MC_PORT);
     }
 }
 
@@ -1015,7 +1008,7 @@ static void prv_test_task(void *p_arg) {
     if (ZE_OK == err) {
         (void)prv_test_addr();
         (void)prv_test_link();
-        ZE_LOGI("5. Now on the laptop: ping " TEST_IPV4_STR " (the W5500 answers by itself)");
+        ZE_LOGI("5. Now on the laptop: ping " TEST_IP_FMT " (the W5500 answers by itself)", TEST_IP_ARGS);
         err = prv_test_udp();
     }
 
@@ -1094,6 +1087,8 @@ ze_err_t ZE_W5500_TestStart(void) {
     /* Result */
     return (pdPASS == ret) ? ZE_OK : ZE_ERR_NO_MEM;
 }
+
+#endif /* ZE_BUILD_FRONT_ECU_EN */
 
 /* EOF ***************************************************************************************************************************
  ********************************************************************************************************************************/

@@ -29,6 +29,22 @@
 #define ZE_STM_ENDIAN                      LITTLE_ENDIAN
 #define ZE_ETH_ENDIAN                      BIG_ENDIAN
 
+/* MACROS/ECU SELECTION **********************************************************************************************************
+ * Enable ONE line: the board to build for. Front ECU = W5500 + SOME/IP-SD test, back ECU = ZE-Services.
+ ********************************************************************************************************************************/
+
+#define ZE_BUILD_FRONT_ECU_ESP32_EN        ENABLED
+#define ZE_BUILD_BACK_ECU_ESP32_EN         DISABLED
+#define ZE_BUILD_FRONT_ECU_ESP32S3_EN      DISABLED
+#define ZE_BUILD_BACK_ECU_ESP32S3_EN       DISABLED
+
+#define ZE_BUILD_FRONT_ECU_EN              (ZE_BUILD_FRONT_ECU_ESP32_EN + ZE_BUILD_FRONT_ECU_ESP32S3_EN)
+#define ZE_BUILD_BACK_ECU_EN               (ZE_BUILD_BACK_ECU_ESP32_EN + ZE_BUILD_BACK_ECU_ESP32S3_EN)
+
+#if ((ZE_BUILD_FRONT_ECU_EN + ZE_BUILD_BACK_ECU_EN) != 1U)
+    #error "Invalid FW-Config.h: enable exactly one ZE_BUILD_*_ECU_*_EN"
+#endif
+
 /* MACROS/USER CONFIG (PURE EN/DIS) **********************************************************************************************
  * Free user toggles. Enable/disable based on which modules you want active in your build/test branch.
  ********************************************************************************************************************************/
@@ -184,11 +200,17 @@
        MAC_BYTE((mac), 3U), MAC_BYTE((mac), 4U), MAC_BYTE((mac), 5U),                                                            \
     }
 
-#define ZE_ETH_MAC_ADDR                    IP_HEX(fc, 01, 2c, cf, d5, 4c)
+/* Octets are hex. Front ECU: 10.0.0.30, back ECU: 10.0.0.40 */
+#if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
+    #define ZE_ETH_MAC_ADDR                    IP_HEX(02, 5a, 45, 00, 00, 01)
+    #define ZE_ETH_HOST_IP_ADDR                IP_ADDR(0A, 00, 00, 1E)
+#else
+    #define ZE_ETH_MAC_ADDR                    IP_HEX(fc, 01, 2c, cf, d5, 4c)
+    #define ZE_ETH_HOST_IP_ADDR                IP_ADDR(0A, 00, 00, 28)
+#endif
 #define ZE_ETH_MAC_ARRAY                   MAC_ADDR_ARRAY(ZE_ETH_MAC_ADDR)
 #define ZE_ETH_GW_IP_ADDR                  IP_ADDR(0A, 00, 00, 01)
 #define ZE_ETH_SUBNET_MASK                 IP_ADDR(FF, FF, FF, 00)
-#define ZE_ETH_HOST_IP_ADDR                IP_ADDR(0A, 00, 00, 28)
 #define ZE_ETH_HOST_PORT                   0x19
 
 #if (VALID == CONFIG_IDF_TARGET_ESP32S3) && (VALID == ESP_PLATFORM)
