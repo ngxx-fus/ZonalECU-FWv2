@@ -14,7 +14,13 @@ Steps, each one is a PASS / FAIL check:
   5  Light: event 0x8001, new value       update on change
   6  Distance: event 0x8002               cyclic, every 2 s
   7  subscriptions kept for > 1 TTL       Subscribe sent again on every Offer
-  8  StopSubscribe Distance only          no more 0x8002, Light still sends its event
+  8  StopSubscribe Distance only          no more 0x8002, Light still answers and sends its event
+  9  30 x GetBrightness                   every request must be answered: measures lost datagrams
+
+The LOSS REPORT after the summary says which datagrams were lost and in which direction:
+  ZECU -> laptop  gaps in the Session IDs of the Offers, SubscribeAcks and events (each one counts up by 1)
+  laptop -> ZECU  Subscribes without SubscribeAck that no gap explains
+  no RESPONSE     direction unknown here: look for its session=0x.... in the ZECU log (RX line there = answer lost)
 
 Usage:
   python sd_ccu_test.py              run the checks, exit code 0 = all passed
@@ -36,7 +42,7 @@ SD_SERVICE, SD_METHOD = 0xFFFF, 0x8100
 LIGHT, DISTANCE = 0x1001, 0x1002
 NAMES = {LIGHT: "Light", DISTANCE: "Distance"}
 MAJOR, EVENTGROUP = 1, 0x0001  # Same values for both services
-METHOD_SET = 0x0001
+METHOD_SET, METHOD_GET = 0x0001, 0x0002
 EVENT_BRIGHTNESS, EVENT_DISTANCE = 0x8001, 0x8002
 CLIENT_ID = 0x0001
 
@@ -47,6 +53,9 @@ MT_REQUEST, MT_NOTIFICATION, MT_RESPONSE = 0x00, 0x02, 0x80
 
 SUBSCRIBE_TTL_S = 3
 EVENT_SILENCE_S = 2.5  # Longer than the 2 s cycle of event 0x8002
+PROBE_COUNT, PROBE_PERIOD_S = 30, 0.2  # Step 9
+SESSION_JUMP_MAX = 100  # A bigger gap is a restart of the ZECU, not lost datagrams
+IN_FLIGHT_S = 1.0  # A Subscribe younger than this may still get its Ack
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -166,6 +175,12 @@ class Ccu:
         self.services = {service_id: RemoteService(service_id) for service_id in NAMES}
         self.events = []          # (time, event id, value)
         self.responses = {}       # session -> (return code, payload)
+        self.brightness = None    # Last value the ZECU reported (event or RESPONSE)
+        self.last_session = {}    # Stream name -> last Session ID received
+        self.lost = {}            # Stream name -> datagrams missing in its Session ID sequence
+        self.subscribe_times = []  # Time of every Subscribe sent (StopSubscribe gets no Ack, not counted)
+        self.unanswered = []      # (session, method, time) of every REQUEST without RESPONSE in time
+        self.late = {}            # Session -> delay in s of a RESPONSE that came after the timeout
 
         # One SD socket: receives the group and unicast on 30490. Bound to the adapter on Windows; Linux only
         # delivers multicast to a socket bound to any address or to the group.
@@ -178,7 +193,25 @@ class Ccu:
         self.app.bind((ip, port))
 
     def log(self, text):
-        print(f"    [{time.monotonic() - self.start:7.3f}] {text}", flush=True)
+        print(f"    [{self.now():7.3f}] {text}", flush=True)
+
+    def now(self):
+        return time.monotonic() - self.start
+
+    def track_session(self, stream, session):
+        """Session IDs of one sender count 1, 2, ... 0xFFFF, 1: every gap is a datagram that never arrived."""
+        last = self.last_session.get(stream)
+        self.last_session[stream] = session
+        if last is None:
+            return
+        gap = (session - (last % 0xFFFF + 1)) % 0xFFFF
+        if gap == 0:
+            return
+        if gap > SESSION_JUMP_MAX:
+            self.log(f"!!  {stream}: Session ID {last} -> {session}, ZECU restarted?")
+            return
+        self.lost[stream] = self.lost.get(stream, 0) + gap
+        self.log(f"!!  LOST {gap} datagram(s) ZECU -> laptop: {stream}, Session ID {last} -> {session}")
 
     # Sending
     def send_find(self, service):
@@ -189,6 +222,8 @@ class Ccu:
         message = sd_message(*self.unicast.take(), subscribe_entry(service.id, self.instance, ttl),
                              endpoint_option(self.ip, self.port))
         self.sd.sendto(message, service.sd_peer)
+        if ttl:
+            self.subscribe_times.append(time.monotonic())
         name = "Subscribe" if ttl else "StopSubscribe"
         self.log(f"SD  -> {name} {service.name}, events to {self.ip}:{self.port} (unicast)")
 
@@ -197,9 +232,12 @@ class Ccu:
         self.request_session = self.request_session % 0xFFFF + 1
         session = self.request_session
         self.app.sendto(someip(service.id, method, CLIENT_ID, session, MT_REQUEST, payload, MAJOR), service.endpoint)
-        self.log(f"APP -> REQUEST {service.name} method 0x{method:04X} payload [{payload.hex(' ')}] "
-                 f"to {service.endpoint[0]}:{service.endpoint[1]}")
-        self.run(timeout, lambda: session in self.responses)
+        self.log(f"APP -> REQUEST {service.name} method 0x{method:04X} session 0x{session:04X} "
+                 f"payload [{payload.hex(' ')}] to {service.endpoint[0]}:{service.endpoint[1]}")
+        sent = self.now()
+        if not self.run(timeout, lambda: session in self.responses):
+            self.unanswered.append((session, method, sent))
+            self.log(f"!!  no RESPONSE to session 0x{session:04X} within {timeout} s")
         return self.responses.pop(session, None)
 
     # Receiving
@@ -235,6 +273,13 @@ class Ccu:
         except ValueError as error:
             self.log(f"SD  <- {source[0]} malformed: {error}")
             return
+        # shortcut: the stream is told by the entry type (this ZECU sends Offers by multicast, Acks by unicast, one
+        # entry per message); track the real destination address if a test sends a unicast Find.
+        kinds = {entry["type"] for entry in entries}
+        if OFFER in kinds:
+            self.track_session(f"SD multicast (Offers) from {source[0]}", session)
+        elif SUBSCRIBE_ACK in kinds:
+            self.track_session(f"SD unicast (SubscribeAcks) from {source[0]}", session)
         for entry in entries:
             service = self.services.get(entry["service"])
             if service is None or entry["instance"] != self.instance:
@@ -272,10 +317,48 @@ class Ccu:
         if mtype == MT_NOTIFICATION:
             value = int.from_bytes(payload, "big")
             self.events.append((time.monotonic(), method, value))
-            self.log(f"APP <- EVENT {self.services[service_id].name} event 0x{method:04X} = {value}")
+            self.log(f"APP <- EVENT {self.services[service_id].name} event 0x{method:04X} = {value} session {session}")
+            self.track_session(f"event 0x{method:04X} ({NAMES[service_id]})", session)
+            if method == EVENT_BRIGHTNESS:
+                self.brightness = value
         elif client == CLIENT_ID:
             self.responses[session] = (rcode, payload)
-            self.log(f"APP <- type 0x{mtype:02X} rc 0x{rcode:02X} payload [{payload.hex(' ')}] from {source[0]}")
+            self.log(f"APP <- type 0x{mtype:02X} rc 0x{rcode:02X} session 0x{session:04X} payload [{payload.hex(' ')}] "
+                     f"from {source[0]}")
+            if (service_id, mtype, rcode, len(payload)) == (LIGHT, MT_RESPONSE, 0, 1):
+                self.brightness = payload[0]  # SetBrightness and GetBrightness both answer the current value
+            for asked, _, sent in self.unanswered:
+                if asked == session:
+                    self.late[session] = self.now() - sent
+                    self.log(f"!!  RESPONSE to session 0x{session:04X} came {self.late[session]:.3f} s after the REQUEST")
+
+    def loss_report(self):
+        """Print which datagrams were lost, and in which direction."""
+        print("\n===== LOSS REPORT =====")
+        print("  ZECU -> laptop (gaps in the Session IDs):")
+        for stream in sorted(self.last_session):
+            print(f"    {self.lost.get(stream, 0):3d} lost  {stream}")
+        # Subscribes younger than IN_FLIGHT_S may still be waiting for their Ack
+        subscribes = len(self.subscribe_times)
+        young = sum(1 for at in self.subscribe_times if time.monotonic() - at <= IN_FLIGHT_S)
+        acks = sum(service.acks + service.nacks for service in self.services.values())
+        ack_gaps = sum(count for stream, count in self.lost.items() if "SubscribeAcks" in stream)
+        no_ack = max(0, subscribes - acks - ack_gaps - young)
+        print("  laptop -> ZECU:")
+        print(f"    {no_ack:3d} lost  Subscribe ({subscribes} sent, {acks} Acks received, "
+              f"{ack_gaps} Acks lost on the way back)")
+        lost_requests = [item for item in self.unanswered if item[0] not in self.late]
+        print(f"  REQUEST without RESPONSE: {len(lost_requests)} lost, {len(self.late)} answered late")
+        for session, method, sent in self.unanswered:
+            if session in self.late:
+                print(f"    session 0x{session:04X} method 0x{method:04X} at {sent:.3f} s: RESPONSE came after "
+                      f"{self.late[session]:.3f} s")
+            else:
+                print(f"    session 0x{session:04X} method 0x{method:04X} at {sent:.3f} s: find 'session=0x{session:04X}' "
+                      f"with client=0x{CLIENT_ID:04X} in the ZECU log. RX line there = RESPONSE lost (ZECU -> laptop), "
+                      f"no RX line = REQUEST lost (laptop -> ZECU)")
+        total = sum(self.lost.values()) + no_ack + len(lost_requests)
+        print(f"===== {'NO DATAGRAM LOST' if total == 0 else f'{total} DATAGRAM(S) LOST'} =====")
 
     def has_event(self, event, value=None, since=0.0):
         return any(t >= since and e == event and value in (None, v) for t, e, v in self.events)
@@ -285,7 +368,7 @@ class Ccu:
 # Test
 # --------------------------------------------------------------------------------------------------------------------
 def run_checks(ccu):
-    """Run steps 1..8 in order, return [(name, passed)] (stops when the next steps make no sense)."""
+    """Run steps 1..9 in order, return [(name, passed)] (stops when the next steps make no sense)."""
     results = []
 
     def check(name, is_ok, hint=""):
@@ -330,8 +413,8 @@ def run_checks(ccu):
 
     def set_brightness():
         """Change the value; return (level, was the RESPONSE right, did the event with the new value arrive)."""
-        known = [value for _, event, value in ccu.events if event == EVENT_BRIGHTNESS]
-        level = 80 if not known or known[-1] != 80 else 40
+        # Always a real change of the value the ZECU reported, or it sends no event (update on change)
+        level = 40 if ccu.brightness == 80 else 80
         if light.endpoint is None:
             return level, False, False
         asked = time.monotonic()
@@ -362,7 +445,20 @@ def run_checks(ccu):
     stopped = time.monotonic()
     ccu.run(EVENT_SILENCE_S)
     check("8. Distance: no event after StopSubscribe", not ccu.has_event(EVENT_DISTANCE, since=stopped))
-    check("8. Light: still sends its event", set_brightness()[2])
+    level, is_answered, is_notified = set_brightness()
+    check(f"8. Light: SetBrightness({level}) still answered", is_answered, "see LOSS REPORT")
+    check(f"8. Light: event 0x8001 = {level} still sent", is_notified, "see LOSS REPORT")
+
+    step(f"Step 9: {PROBE_COUNT} x GetBrightness, {PROBE_PERIOD_S} s apart: every REQUEST needs its RESPONSE")
+    answered, slowest = 0, 0.0
+    for _ in range(PROBE_COUNT if light.endpoint else 0):
+        asked = time.monotonic()
+        if ccu.call(light, METHOD_GET) is not None:
+            answered += 1
+            slowest = max(slowest, time.monotonic() - asked)
+        ccu.run(max(0.0, asked + PROBE_PERIOD_S - time.monotonic()))
+    check(f"9. Light: {answered}/{PROBE_COUNT} GetBrightness answered, slowest {slowest * 1000:.0f} ms",
+          answered == PROBE_COUNT, "see LOSS REPORT")
 
     light.is_subscribing = False
     ccu.send_subscribe(light, ttl=0)
@@ -385,7 +481,8 @@ def main():
     parser = argparse.ArgumentParser(description="SOME/IP-SD test client (CCU) for the ZECU")
     parser.add_argument("--ip", default="10.0.0.10", help="IP of the laptop Ethernet adapter (default %(default)s)")
     parser.add_argument("--port", type=int, default=30501, help="UDP port that receives the events (default %(default)s)")
-    parser.add_argument("--instance", type=int, choices=(1, 2), default=1, help="ECU to test: 1 front, 2 back (default %(default)s)")
+    parser.add_argument("--instance", type=int, choices=(1, 2), default=1,
+                        help="ECU to test: 1 front, 2 back (default %(default)s)")
     parser.add_argument("--monitor", action="store_true", help="after the checks keep running until Ctrl+C")
     args = parser.parse_args()
 
@@ -403,8 +500,10 @@ def main():
     for name, is_ok in results:
         print(f"  {'[PASS]' if is_ok else '[FAIL]'} {name}")
     print(f"===== {'ALL PASSED' if failed == 0 else f'{failed} CHECK(S) FAILED'} ({len(results) - failed}/{len(results)}) =====")
+    ccu.loss_report()
     if args.monitor:
         monitor(ccu)
+        ccu.loss_report()  # Again, with everything seen while monitoring
     return 1 if failed else 0
 
 
