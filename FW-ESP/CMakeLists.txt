@@ -29,11 +29,23 @@ if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/.git/hooks" AND
 endif()
 
 # ==============================================================================
-# Parse component build toggles from FW-Common/conf/FW-Config.h
+# Parse component build toggles from FW-Common/conf/FW-Config.h + board Config-*.h
 # ==============================================================================
-set(FW_CONFIG_HEADER "${CMAKE_CURRENT_LIST_DIR}/../FW-Common/conf/FW-Config.h")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FW_CONFIG_HEADER}")
+set(FW_CONFIG_DIR "${CMAKE_CURRENT_LIST_DIR}/../FW-Common/conf")
+set(FW_CONFIG_HEADER "${FW_CONFIG_DIR}/FW-Config.h")
+set(FW_BOARD_CONFIG_HEADER "${FW_CONFIG_DIR}/Config-ESP32.h")
+if(DEFINED ENV{IDF_TARGET} AND "$ENV{IDF_TARGET}" STREQUAL "esp32s3")
+    set(FW_BOARD_CONFIG_HEADER "${FW_CONFIG_DIR}/Config-ESP32S3.h")
+elseif(EXISTS "${CMAKE_CURRENT_LIST_DIR}/sdkconfig")
+    file(READ "${CMAKE_CURRENT_LIST_DIR}/sdkconfig" SDKCONFIG_CONTENT)
+    if(SDKCONFIG_CONTENT MATCHES "CONFIG_IDF_TARGET=\"esp32s3\"")
+        set(FW_BOARD_CONFIG_HEADER "${FW_CONFIG_DIR}/Config-ESP32S3.h")
+    endif()
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${FW_CONFIG_HEADER}" "${FW_BOARD_CONFIG_HEADER}")
 file(READ "${FW_CONFIG_HEADER}" FW_CONFIG_CONTENT)
+file(READ "${FW_BOARD_CONFIG_HEADER}" FW_BOARD_CONFIG_CONTENT)
+string(APPEND FW_CONFIG_CONTENT "\n" "${FW_BOARD_CONFIG_CONTENT}")
 
 set(ZE_BUILD_SPI_B OFF)
 if(FW_CONFIG_CONTENT MATCHES "(^|\n)[ \t]*#define[ \t]+ZE_SUPPORT_SPI_B_EN[ \t]+ENABLED([ \t\r\n]|/\\*|//|$)")
