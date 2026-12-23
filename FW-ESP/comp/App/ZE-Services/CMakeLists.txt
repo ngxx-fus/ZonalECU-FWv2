@@ -34,6 +34,9 @@ set(ze_srv_reqs esp_system log freertos Common ESP-Logger SOME-IP ESP-TWAI esp_d
 if(NOT (IDF_TARGET STREQUAL "esp32s3" AND ZE_BUILD_W5500_B))
     list(FILTER component_srcs EXCLUDE REGEX "/W5500_b/")
 endif()
+if(NOT ZE_BUILD_CAN)
+    list(FILTER component_srcs EXCLUDE REGEX "/CAN-Classic/")
+endif()
 
 idf_component_register(
     SRCS ${component_srcs}

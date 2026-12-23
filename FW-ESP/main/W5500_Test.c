@@ -102,7 +102,11 @@
 
 #define DEMO_SERVICE_ID           (0x1001U) /* Light: brightness */
 #define DEMO_DIST_SERVICE_ID      (0x1002U) /* Distance: fake sensor */
-#define DEMO_INSTANCE_ID          (0x0001U) /* Front ECU */
+#if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
+    #define DEMO_INSTANCE_ID          (0x0001U) /* Front ECU */
+#else
+    #define DEMO_INSTANCE_ID          (0x0002U) /* Back ECU */
+#endif
 #define DEMO_EVENTGROUP_ID        (0x0001U)
 #define DEMO_INTERFACE_VERSION    (1U)
 #define DEMO_METHOD_SET           (0x0001U)

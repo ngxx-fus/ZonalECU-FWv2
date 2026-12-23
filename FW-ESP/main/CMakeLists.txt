@@ -1,5 +1,5 @@
 set(main_srcs "ZonalECU-FWv2.c")
-if(ZE_BUILD_FRONT_ECU)
+if(ZE_BUILD_FRONT_ECU OR ZE_BUILD_BACK_ECU_S3)
     list(APPEND main_srcs "W5500_Test.c")
 endif()
 

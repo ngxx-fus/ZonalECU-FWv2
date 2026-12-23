@@ -33,10 +33,10 @@
  * Enable ONE line: the board to build for. Front ECU = W5500 + SOME/IP-SD test, back ECU = ZE-Services.
  ********************************************************************************************************************************/
 
-#define ZE_BUILD_FRONT_ECU_ESP32_EN        ENABLED
+#define ZE_BUILD_FRONT_ECU_ESP32_EN        DISABLED
 #define ZE_BUILD_BACK_ECU_ESP32_EN         DISABLED
 #define ZE_BUILD_FRONT_ECU_ESP32S3_EN      DISABLED
-#define ZE_BUILD_BACK_ECU_ESP32S3_EN       DISABLED
+#define ZE_BUILD_BACK_ECU_ESP32S3_EN       ENABLED
 
 #define ZE_BUILD_FRONT_ECU_EN              (ZE_BUILD_FRONT_ECU_ESP32_EN + ZE_BUILD_FRONT_ECU_ESP32S3_EN)
 #define ZE_BUILD_BACK_ECU_EN               (ZE_BUILD_BACK_ECU_ESP32_EN + ZE_BUILD_BACK_ECU_ESP32S3_EN)
@@ -71,7 +71,7 @@
 
 /** Enable:  When ESP-TWAI (Classical CAN) hardware driver is used for CAN bus communication/testing.
  *  Disable: When CAN hardware is absent or when testing Ethernet/SOME-IP branches without CAN. */
-#define ZE_SUPPORT_TWAI_EN                 ENABLED
+#define ZE_SUPPORT_TWAI_EN                 DISABLED
 
 /** Enable:  When ESP-IPC inter-core messaging between CPU0 and CPU1 is needed.
  *  Disable: In single-core tests or branches that do not use inter-processor communication. */
@@ -83,7 +83,7 @@
 
 /** Enable:  To compile bare-metal ESP-SPI_b (ESP32-S3 GDMA); required by ETH-W5500_b.
  *  Disable: To skip compiling ESP-SPI_b (and automatically skip ETH-W5500_b) when testing non-SPI_b branches. */
-#define ZE_SUPPORT_SPI_B_EN                ENABLED
+#define ZE_SUPPORT_SPI_B_EN                DISABLED
 
 /* MACROS/MIXED CONFIG (SEMI-AUTO) ***********************************************************************************************
  * User-configurable (ENABLED/DISABLED) ONLY when all required dependencies and target constraints are met.

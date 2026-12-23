@@ -48,7 +48,7 @@ ESP_SYSTEM_INIT_FN(ze_baremetal_init, SECONDARY, BIT(0), 999) {
 void app_main(void) {
     ze_err_t err;
 
-    #if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
+    #if (ENABLED == ZE_BUILD_FRONT_ECU_EN) || (ENABLED == ZE_BUILD_BACK_ECU_ESP32S3_EN)
         /* W5500 + SOME/IP-SD test instead of the RTOS services */
         err = ZE_W5500_TestStart();
         if (ZE_OK != err) {
