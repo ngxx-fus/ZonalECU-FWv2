@@ -328,7 +328,7 @@ static ze_err_t prv_open_check(in ze_w5500_ctrl_t ro_ptr p_ctrl) {
 /** @brief   Entry check of the socket APIs: driver opened, index in range, socket has a buffer
  *  @param   p_ctrl   Control block
  *  @param   sock_idx Socket index
- *  @retval  ZE_OK , ZE_ERR_INVALID_ARG, ZE_ERR_NOT_OPENED or ZE_W5500_ERR_SOCK */
+ *  @return  ZE_OK, ZE_ERR_INVALID_ARG, ZE_ERR_NOT_OPENED or ZE_W5500_ERR_SOCK */
 static ze_err_t prv_sock_check(in ze_w5500_ctrl_t ro_ptr p_ctrl, in uint8_t sock_idx) {
     ze_err_t err = prv_open_check(p_ctrl);
 

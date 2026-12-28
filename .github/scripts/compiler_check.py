@@ -75,21 +75,14 @@ def main():
                     entry = e
                     break
 
-        is_standalone = False
         if not entry:
-            norm_rel = rel_path.replace("\\", "/")
-            target_key = "FW-ESP" if norm_rel.startswith("FW-ESP/") else ("FW-STM" if norm_rel.startswith("FW-STM/") else "")
-            ref = ref_entries.get(target_key)
-            if not ref:
-                skipped_files += 1
-                continue
-            entry = ref
-            is_standalone = True
+            skipped_files += 1
+            continue
 
         cmd_str = entry.get("command")
         work_dir = entry.get("directory", os.getcwd())
 
-        if os.name == "nt" and cmd_str and not is_standalone:
+        if os.name == "nt" and cmd_str:
             compiler_bin = shlex.split(cmd_str, posix=False)[0].strip('"')
             if not os.path.isfile(compiler_bin) and shutil.which(compiler_bin) is None:
                 skipped_files += 1
@@ -114,25 +107,13 @@ def main():
                 if skip_next:
                     skip_next = False
                     continue
-                if arg in ("-o", "-c") if is_standalone else (arg == "-o"):
+                if arg == "-o":
                     skip_next = True
                     continue
                 new_args.append(arg)
 
-            if is_standalone:
-                abs_src = os.path.abspath(rel_path)
-                new_args.extend(["-I", os.path.dirname(abs_src), "-c", abs_src])
-                if norm_rel.startswith("FW-ESP/"):
-                    for b_dir in ("FW-ESP/comp/App/ZE-Services/W5500_b", "FW-ESP/comp/Comm/ESP-SPI_b", "FW-ESP/comp/Comm/ETH-W5500_b"):
-                        if os.path.isdir(b_dir):
-                            new_args.extend(["-I", os.path.abspath(b_dir)])
-
             new_args.extend(["-o", os.devnull, "-Werror=unused-function", "-Werror=unused-variable"])
             res = subprocess.run(new_args, cwd=work_dir, capture_output=True, text=True)
-
-        if is_standalone and res.returncode != 0 and "No such file or directory" in res.stderr:
-            skipped_files += 1
-            continue
 
         checked_files += 1
         if res.returncode != 0:

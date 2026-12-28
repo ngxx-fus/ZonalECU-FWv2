@@ -1,6 +1,7 @@
 # ==============================================================================
-# Component: Common
-# Contains shared definitions: Error codes, Macros, Atomic types, Shared APIs
+# Component: SOME-IP_SD
+# AUTOSAR SOME/IP Service Discovery (PRS R22-11), server side, on top of the
+# SOME-IP component. Pure protocol logic, no hardware access.
 # ==============================================================================
 
 # 1. Collect all C source files in this component
@@ -19,7 +20,7 @@ foreach(header ${component_headers})
     list(APPEND component_include_dirs ${header_dir})
 endforeach()
 
-# Append parent directory (comp/) so consumers can use: #include "Common/xxx.h"
+# Append parent directories so consumers can use: #include "SOME-IP_SD/SOMEIP_SD.h"
 list(APPEND component_include_dirs "${CMAKE_CURRENT_LIST_DIR}/.." "${CMAKE_CURRENT_LIST_DIR}/../..")
 
 if(component_include_dirs)
@@ -29,9 +30,9 @@ else()
     set(component_include_dirs ".")
 endif()
 
-# 3. Register the 'Common' component with ESP-IDF
+# 3. Register the 'SOME-IP_SD' component
 idf_component_register(
     SRCS ${component_srcs}
     INCLUDE_DIRS ${component_include_dirs}
-    REQUIRES esp_system log
+    REQUIRES Common SOME-IP
 )

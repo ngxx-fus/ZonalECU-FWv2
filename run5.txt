@@ -1,0 +1,208 @@
+
+Step 1: find the services
+    [  0.000] SD  -> Find Light 0x1001 (multicast)
+    [  0.000] SD  -> Find Distance 0x1002 (multicast)
+    [  0.094] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 164 reboot 1
+    [  0.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 165 reboot 1
+  [PASS] 1. Offer of Light 0x1001 received
+  [PASS] 1. Offer of Distance 0x1002 received
+
+Step 2: subscribe to both services
+    [  0.141] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  0.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  0.219] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  0.328] SD  <- SubscribeAck Distance 0x1002 TTL 3
+  [PASS] 2. SubscribeAck of Light 0x1001 received
+  [PASS] 2. SubscribeAck of Distance 0x1002 received
+
+Step 3: Light sends its current value
+    [  1.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 166 reboot 1
+    [  1.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  1.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 167 reboot 1
+    [  1.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  1.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  1.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+  [FAIL] 3. Light: initial event of the field
+
+Steps 4 and 5: change the brightness
+    [  1.344] APP -> REQUEST Light 0x1001 method 0x0001 session 0x0001 payload [50] to 10.0.0.40:30501
+    [  1.391] APP <- type 0x80 rc 0x00 session 0x0001 payload [50] from 10.0.0.40
+    [  1.438] APP <- EVENT Light 0x1001 event 0x8001 = 80 session 14
+  [PASS] 4. Light: SetBrightness(80) answered
+  [PASS] 5. Light: event 0x8001 = 80 after the change
+
+Step 6: wait for the cyclic event
+    [  2.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 168 reboot 1
+    [  2.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  2.156] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 169 reboot 1
+    [  2.156] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  2.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  2.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+    [  2.875] APP <- EVENT Distance 0x1002 event 0x8002 = 540 session 20
+  [PASS] 6. Distance: cyclic event 0x8002
+
+Step 7: wait longer than one TTL (3 s), the subscriptions are renewed on every Offer
+    [  3.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 170 reboot 1
+    [  3.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  3.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 171 reboot 1
+    [  3.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  3.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  3.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+    [  4.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 172 reboot 1
+    [  4.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  4.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 173 reboot 1
+    [  4.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  4.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  4.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+    [  4.875] APP <- EVENT Distance 0x1002 event 0x8002 = 560 session 21
+    [  5.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 174 reboot 1
+    [  5.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  5.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 175 reboot 1
+    [  5.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  5.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  5.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+    [  6.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 176 reboot 1
+    [  6.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  6.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 177 reboot 1
+    [  6.141] SD  -> Subscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  6.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  6.266] SD  <- SubscribeAck Distance 0x1002 TTL 3
+    [  6.875] APP <- EVENT Distance 0x1002 event 0x8002 = 580 session 22
+  [PASS] 7. Subscriptions renewed past their TTL
+
+Step 8: stop Distance only
+    [  6.875] SD  -> StopSubscribe Distance 0x1002, events to 10.0.0.16:30501 (unicast)
+    [  7.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 178 reboot 1
+    [  7.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  7.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 179 reboot 1
+    [  7.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  8.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 180 reboot 1
+    [  8.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  8.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 181 reboot 1
+    [  8.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [  9.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 182 reboot 1
+    [  9.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [  9.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 183 reboot 1
+    [  9.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+  [PASS] 8. Distance: no event after StopSubscribe
+    [  9.703] APP -> REQUEST Light 0x1001 method 0x0001 session 0x0002 payload [28] to 10.0.0.40:30501
+    [  9.750] APP <- type 0x80 rc 0x00 session 0x0002 payload [28] from 10.0.0.40
+    [  9.781] APP <- EVENT Light 0x1001 event 0x8001 = 40 session 15
+  [PASS] 8. Light: SetBrightness(40) still answered
+  [PASS] 8. Light: event 0x8001 = 40 still sent
+
+Step 9: 30 x GetBrightness, 0.2 s apart: every REQUEST needs its RESPONSE
+    [  9.781] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0003 payload [] to 10.0.0.40:30501
+    [  9.828] APP <- type 0x80 rc 0x00 session 0x0003 payload [28] from 10.0.0.40
+    [  9.984] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0004 payload [] to 10.0.0.40:30501
+    [ 10.031] APP <- type 0x80 rc 0x00 session 0x0004 payload [28] from 10.0.0.40
+    [ 10.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 184 reboot 1
+    [ 10.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 10.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 185 reboot 1
+    [ 10.188] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0005 payload [] to 10.0.0.40:30501
+    [ 10.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 10.250] APP <- type 0x80 rc 0x00 session 0x0005 payload [28] from 10.0.0.40
+    [ 10.391] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0006 payload [] to 10.0.0.40:30501
+    [ 10.453] APP <- type 0x80 rc 0x00 session 0x0006 payload [28] from 10.0.0.40
+    [ 10.594] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0007 payload [] to 10.0.0.40:30501
+    [ 10.641] APP <- type 0x80 rc 0x00 session 0x0007 payload [28] from 10.0.0.40
+    [ 10.797] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0008 payload [] to 10.0.0.40:30501
+    [ 10.859] APP <- type 0x80 rc 0x00 session 0x0008 payload [28] from 10.0.0.40
+    [ 11.000] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0009 payload [] to 10.0.0.40:30501
+    [ 11.047] APP <- type 0x80 rc 0x00 session 0x0009 payload [28] from 10.0.0.40
+    [ 11.109] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 186 reboot 1
+    [ 11.109] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 11.141] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 187 reboot 1
+    [ 11.203] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000A payload [] to 10.0.0.40:30501
+    [ 11.203] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 11.250] APP <- type 0x80 rc 0x00 session 0x000A payload [28] from 10.0.0.40
+    [ 11.406] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000B payload [] to 10.0.0.40:30501
+    [ 11.453] APP <- type 0x80 rc 0x00 session 0x000B payload [28] from 10.0.0.40
+    [ 11.625] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000C payload [] to 10.0.0.40:30501
+    [ 11.703] APP <- type 0x80 rc 0x00 session 0x000C payload [28] from 10.0.0.40
+    [ 11.828] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000D payload [] to 10.0.0.40:30501
+    [ 11.891] APP <- type 0x80 rc 0x00 session 0x000D payload [28] from 10.0.0.40
+    [ 12.031] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000E payload [] to 10.0.0.40:30501
+    [ 12.078] APP <- type 0x80 rc 0x00 session 0x000E payload [28] from 10.0.0.40
+    [ 12.125] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 188 reboot 1
+    [ 12.125] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 12.156] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 189 reboot 1
+    [ 12.219] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 12.250] APP -> REQUEST Light 0x1001 method 0x0002 session 0x000F payload [] to 10.0.0.40:30501
+    [ 12.313] APP <- type 0x80 rc 0x00 session 0x000F payload [28] from 10.0.0.40
+    [ 12.453] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0010 payload [] to 10.0.0.40:30501
+    [ 12.500] APP <- type 0x80 rc 0x00 session 0x0010 payload [28] from 10.0.0.40
+    [ 12.656] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0011 payload [] to 10.0.0.40:30501
+    [ 12.703] APP <- type 0x80 rc 0x00 session 0x0011 payload [28] from 10.0.0.40
+    [ 12.859] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0012 payload [] to 10.0.0.40:30501
+    [ 12.906] APP <- type 0x80 rc 0x00 session 0x0012 payload [28] from 10.0.0.40
+    [ 13.063] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0013 payload [] to 10.0.0.40:30501
+    [ 13.109] APP <- type 0x80 rc 0x00 session 0x0013 payload [28] from 10.0.0.40
+    [ 13.156] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 190 reboot 1
+    [ 13.156] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 13.188] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 191 reboot 1
+    [ 13.250] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 13.266] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0014 payload [] to 10.0.0.40:30501
+    [ 13.328] APP <- type 0x80 rc 0x00 session 0x0014 payload [28] from 10.0.0.40
+    [ 13.484] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0015 payload [] to 10.0.0.40:30501
+    [ 13.531] APP <- type 0x80 rc 0x00 session 0x0015 payload [28] from 10.0.0.40
+    [ 13.688] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0016 payload [] to 10.0.0.40:30501
+    [ 13.750] APP <- type 0x80 rc 0x00 session 0x0016 payload [28] from 10.0.0.40
+    [ 13.891] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0017 payload [] to 10.0.0.40:30501
+    [ 13.953] APP <- type 0x80 rc 0x00 session 0x0017 payload [28] from 10.0.0.40
+    [ 14.094] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0018 payload [] to 10.0.0.40:30501
+    [ 14.156] APP <- type 0x80 rc 0x00 session 0x0018 payload [28] from 10.0.0.40
+    [ 14.188] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 192 reboot 1
+    [ 14.188] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 14.219] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 193 reboot 1
+    [ 14.281] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 14.313] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0019 payload [] to 10.0.0.40:30501
+    [ 14.359] APP <- type 0x80 rc 0x00 session 0x0019 payload [28] from 10.0.0.40
+    [ 14.516] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001A payload [] to 10.0.0.40:30501
+    [ 14.563] APP <- type 0x80 rc 0x00 session 0x001A payload [28] from 10.0.0.40
+    [ 14.719] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001B payload [] to 10.0.0.40:30501
+    [ 14.781] APP <- type 0x80 rc 0x00 session 0x001B payload [28] from 10.0.0.40
+    [ 14.938] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001C payload [] to 10.0.0.40:30501
+    [ 14.984] APP <- type 0x80 rc 0x00 session 0x001C payload [28] from 10.0.0.40
+    [ 15.156] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001D payload [] to 10.0.0.40:30501
+    [ 15.188] SD  <- Offer Light 0x1001 at 10.0.0.40:30501 TTL 3 session 194 reboot 1
+    [ 15.188] SD  -> Subscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+    [ 15.219] SD  <- Offer Distance 0x1002 at 10.0.0.40:30501 TTL 3 session 195 reboot 1
+    [ 15.266] APP <- type 0x80 rc 0x00 session 0x001D payload [28] from 10.0.0.40
+    [ 15.328] SD  <- SubscribeAck Light 0x1001 TTL 3
+    [ 15.375] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001E payload [] to 10.0.0.40:30501
+    [ 15.422] APP <- type 0x80 rc 0x00 session 0x001E payload [28] from 10.0.0.40
+    [ 15.594] APP -> REQUEST Light 0x1001 method 0x0002 session 0x001F payload [] to 10.0.0.40:30501
+    [ 15.641] APP <- type 0x80 rc 0x00 session 0x001F payload [28] from 10.0.0.40
+    [ 15.797] APP -> REQUEST Light 0x1001 method 0x0002 session 0x0020 payload [] to 10.0.0.40:30501
+    [ 15.844] APP <- type 0x80 rc 0x00 session 0x0020 payload [28] from 10.0.0.40
+  [PASS] 9. Light: 30/30 GetBrightness answered, slowest 110 ms
+    [ 16.000] SD  -> StopSubscribe Light 0x1001, events to 10.0.0.16:30501 (unicast)
+
+===== SUMMARY =====
+  [PASS] 1. Offer of Light 0x1001 received
+  [PASS] 1. Offer of Distance 0x1002 received
+  [PASS] 2. SubscribeAck of Light 0x1001 received
+  [PASS] 2. SubscribeAck of Distance 0x1002 received
+  [FAIL] 3. Light: initial event of the field
+  [PASS] 4. Light: SetBrightness(80) answered
+  [PASS] 5. Light: event 0x8001 = 80 after the change
+  [PASS] 6. Distance: cyclic event 0x8002
+  [PASS] 7. Subscriptions renewed past their TTL
+  [PASS] 8. Distance: no event after StopSubscribe
+  [PASS] 8. Light: SetBrightness(40) still answered
+  [PASS] 8. Light: event 0x8001 = 40 still sent
+  [PASS] 9. Light: 30/30 GetBrightness answered, slowest 110 ms
+===== 1 CHECK(S) FAILED (12/13) =====
+
+===== LOSS REPORT =====
+  ZECU -> laptop (gaps in the Session IDs):
+      0 lost  SD multicast (Offers) from 10.0.0.30
+      0 lost  SD multicast (Offers) from 10.0.0.40
+      0 lost  SD unicast (SubscribeAcks) from 10.0.0.40
+      0 lost  event 0x8001 (Light)
+      0 lost  event 0x8002 (Distance)
+  laptop -> ZECU:
+      0 lost  Subscribe (23 sent, 23 Acks received, 0 Acks lost on the way back)
+  REQUEST without RESPONSE: 0 lost, 0 answered late
+===== NO DATAGRAM LOST =====

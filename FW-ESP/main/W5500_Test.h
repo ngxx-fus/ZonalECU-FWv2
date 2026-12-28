@@ -1,7 +1,7 @@
 /********************************************************************************************************************************
  * @file W5500_Test.h
  * @ingroup ZonalECU_FWv2
- * @brief Bring-up test of the W5500 driver + SOME/IP server against a laptop (polling, no INTn)
+ * @brief Test of the W5500 driver + SOME/IP + SOME/IP-SD against a laptop (polling, no INTn)
  ********************************************************************************************************************************/
 
 /* GUARD/BEGIN *******************************************************************************************************************
@@ -18,7 +18,7 @@
 /* SHARED FUNCTIONS **************************************************************************************************************
  ********************************************************************************************************************************/
 
-/** @brief   Start the W5500 test task (open, status, link, then SOME/IP Light service over UDP 30501)
+/** @brief   Start the W5500 test task (setup steps, then the Light and Distance services, see W5500_Test.c)
  *  @return  ZE_OK if the task was created, or ZE_ERR_NO_MEM */
 ze_err_t ZE_W5500_TestStart(void);
 
