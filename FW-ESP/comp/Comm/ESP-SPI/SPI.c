@@ -30,9 +30,9 @@
 /* MACROS ************************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define PRV_SPI_INLINE_MAX_BYTES (4U) /*!< Size of spi_transaction_t tx_data[] / rx_data[] */
-#define PRV_SPI_BITS_PER_BYTE    (8U) /*!< spi_transaction_t lengths are in bits */
-#define PRV_SPI_DMA_ALIGN_MASK   (3U) /*!< DMA buffer address must be word aligned (ESP32 TRM 2.3.2) */
+#define PRV_SPI_INLINE_MAX_BYTES    (4U) /*!< Size of spi_transaction_t tx_data[] / rx_data[] */
+#define PRV_SPI_BITS_PER_BYTE       (8U) /*!< spi_transaction_t lengths are in bits */
+#define PRV_SPI_DMA_ALIGN_MASK      (3U) /*!< DMA buffer address must be word aligned (ESP32 TRM 2.3.2) */
 
 /* DEFINITIONS *******************************************************************************************************************
  ********************************************************************************************************************************/
@@ -254,7 +254,7 @@ ze_err_t ZE_SPI_Open(inout ze_spi_ctrl_t rw_ptr p_ctrl, in ze_spi_cfg_t ro_ptr p
     }
 
     p_ctrl->cfg = *p_cfg;
-    ZE_ATOMIC_CLR(&p_ctrl->lock);
+   ZE_ATOMIC_CLR(&p_ctrl->lock);
     p_ctrl->state = (uint8_t)ZE_SPI_STATE_OPENED;
 
     /* Device ready for transfers */
@@ -262,7 +262,7 @@ ze_err_t ZE_SPI_Open(inout ze_spi_ctrl_t rw_ptr p_ctrl, in ze_spi_cfg_t ro_ptr p
 }
 
 ze_err_t ZE_SPI_Close(inout ze_spi_ctrl_t rw_ptr p_ctrl) {
-    ze_err_t  err     = ZE_OK;
+    ze_err_t err = ZE_OK;
     esp_err_t esp_err = ESP_OK;
 
     /* Reject NULL control block */
@@ -295,11 +295,11 @@ ze_err_t ZE_SPI_Close(inout ze_spi_ctrl_t rw_ptr p_ctrl) {
     }
 
     p_ctrl->dev_handle = NULL;
-    esp_err            = spi_bus_free((spi_host_device_t)p_ctrl->cfg.host_id);
+    esp_err = spi_bus_free((spi_host_device_t)p_ctrl->cfg.host_id);
 
     /* Device is gone either way, so the control block is closed even if the bus could not be freed */
     p_ctrl->state = (uint8_t)ZE_SPI_STATE_CLOSED;
-    ZE_ATOMIC_CLR(&p_ctrl->lock);
+   ZE_ATOMIC_CLR(&p_ctrl->lock);
 
     /* ESP_OK, or ESP_ERR_INVALID_STATE if another device still uses this host */
     return (ze_err_t)esp_err;
