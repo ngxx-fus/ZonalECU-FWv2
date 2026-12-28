@@ -1,5 +1,6 @@
 # ZE File ID Lookup Table (Auto-generated) #######################################################################################
 
+0x158a : main/W5500_Test.c
 0xc895 : main/ZonalECU-FWv2.c
 0x6b80 : comp/App/ESP-FreeRTOS/ESP-FreeRTOS.c
 0xd891 : comp/App/SOME-IP/Core/SOMEIP_Check.c
@@ -24,5 +25,7 @@
 0x38c9 : comp/Comm/ESP-SPI_b/SPI.c
 0xb06e : comp/Comm/ESP-TWAI/TWAI.c
 0x3fa4 : comp/Comm/ETH-W5500_b/Eth_W5500.c
+0x5886 : comp/Comm/ESP-SPI/SPI.c
+0xa8bc : comp/Comm/ETH-W5500/W5500.c
 0xf7dd : comp/Common/Error/Error.c
 0x3bcf : comp/Common/Mutex/Mutex.c
