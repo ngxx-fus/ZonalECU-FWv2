@@ -13,14 +13,14 @@
 /* MACROS/BASICS *****************************************************************************************************************
  ********************************************************************************************************************************/
 
-#define DISABLED                           (0U)
-#define INVALID                            (0U)
-#define VALID                              (1U)
-#define ENABLED                            (1U)
-#define FALSE                              (0U)
-#define TRUE                               (1U)
-#define LITTLE_ENDIAN                      (0U)
-#define BIG_ENDIAN                         (1U)
+#define DISABLED         (0U)
+#define INVALID          (0U)
+#define VALID            (1U)
+#define ENABLED          (1U)
+#define FALSE            (0U)
+#define TRUE             (1U)
+#define LITTLE_ENDIAN    (0U)
+#define BIG_ENDIAN       (1U)
 
 /* MACROS/COMMON *****************************************************************************************************************
  ********************************************************************************************************************************/
@@ -96,50 +96,50 @@
 /** Enable:  When 64KB persistent flash storage (ESP-Flash) is needed (requires ZE_SUPPORT_MEM_EN).
  *  Disable: When flash storage is not tested in the current branch. */
 #if (ENABLED == ZE_SUPPORT_MEM_EN)
-    #define ZE_SUPPORT_FLASH_EN            ENABLED
+    #define ZE_SUPPORT_FLASH_EN                ENABLED
 #else
-    #define ZE_SUPPORT_FLASH_EN            DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_FLASH_EN                DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  When ESP-FreeRTOS task/queue wrappers are used (requires ZE_SUPPORT_MEM_EN and ZE_SUPPORT_LOGGER_EN).
  *  Disable: In bare-metal/no-RTOS unit tests; automatically disables CAN-Classic service. */
 #if (ENABLED == ZE_SUPPORT_MEM_EN) && (ENABLED == ZE_SUPPORT_LOGGER_EN)
-    #define ZE_SUPPORT_FREERTOS_EN         ENABLED
+    #define ZE_SUPPORT_FREERTOS_EN             ENABLED
 #else
-    #define ZE_SUPPORT_FREERTOS_EN         DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_FREERTOS_EN             DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To compile ETH-W5500_b driver (requires SPI_B, GPIO, MEM, and LOGGER enabled).
  *  Disable: To skip compiling ETH-W5500_b & W5500_b service when testing non-Ethernet branches. */
 #if (ENABLED == ZE_SUPPORT_SPI_B_EN) && (ENABLED == ZE_SUPPORT_GPIO_EN) && (ENABLED == ZE_SUPPORT_MEM_EN) &&                     \
         (ENABLED == ZE_SUPPORT_LOGGER_EN)
-    #define ZE_SUPPORT_W5500_B_EN          ENABLED
+    #define ZE_SUPPORT_W5500_B_EN              ENABLED
 #else
-    #define ZE_SUPPORT_W5500_B_EN          DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SUPPORT_W5500_B_EN              DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the CAN-Classic service task in Service.c (requires TWAI, FreeRTOS, and LOGGER).
  *  Disable: When isolating Ethernet/SOME-IP tests without CAN bus traffic (source still compiles). */
 #if (ENABLED == ZE_SUPPORT_TWAI_EN) && (ENABLED == ZE_SUPPORT_FREERTOS_EN) && (ENABLED == ZE_SUPPORT_LOGGER_EN)
-    #define ZE_CAN_CLASSIC_EN              ENABLED
+    #define ZE_CAN_CLASSIC_EN                  ENABLED
 #else
-    #define ZE_CAN_CLASSIC_EN              DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_CAN_CLASSIC_EN                  DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the W5500_b Ethernet service task (requires ESP32-S3, SPI_B, and W5500_B).
  *  Disable: When testing CAN-Classic or other modules without W5500 hardware attached. */
 #if (ENABLED == ZE_SUPPORT_SPI_B_EN) && (ENABLED == ZE_SUPPORT_W5500_B_EN)
-    #define ZE_ETHERNET_B_EN               ENABLED
+    #define ZE_ETHERNET_B_EN                   ENABLED
 #else
-    #define ZE_ETHERNET_B_EN               DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_ETHERNET_B_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /** Enable:  To auto-start the SOME/IP service task (requires ZE_ETHERNET_B_EN and ZE_SUPPORT_SOMEIP_EN).
  *  Disable: When testing raw W5500 Ethernet or CAN-Classic only without SOME/IP traffic. */
 #if (ENABLED == ZE_ETHERNET_B_EN) && (ENABLED == ZE_SUPPORT_SOMEIP_EN)
-    #define ZE_SOMEIP_SRV_EN               ENABLED
+    #define ZE_SOMEIP_SRV_EN                   ENABLED
 #else
-    #define ZE_SOMEIP_SRV_EN               DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SOMEIP_SRV_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 /* MACROS/AUTO RESOLVED & CHECKS *************************************************************************************************
@@ -147,15 +147,15 @@
  ********************************************************************************************************************************/
 
 #if (ENABLED == ZE_ETHERNET_B_EN)
-    #define ZE_SRV_ETHERNET_EN             ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_ETHERNET_B_EN */
+    #define ZE_SRV_ETHERNET_EN                 ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_ETHERNET_B_EN */
 #else
-    #define ZE_SRV_ETHERNET_EN             DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SRV_ETHERNET_EN                 DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 #if (ENABLED == ZE_SOMEIP_SRV_EN)
-    #define ZE_SRV_SOMEIP_EN               ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_SOMEIP_SRV_EN */
+    #define ZE_SRV_SOMEIP_EN                   ENABLED       /*!< DO NOT CHANGE! Auto-synced with ZE_SOMEIP_SRV_EN */
 #else
-    #define ZE_SRV_SOMEIP_EN               DISABLED      /*!< DO NOT CHANGE! */
+    #define ZE_SRV_SOMEIP_EN                   DISABLED      /*!< DO NOT CHANGE! */
 #endif
 
 #if (ENABLED == ZE_SUPPORT_W5500_B_EN) && (ENABLED != ZE_SUPPORT_SPI_B_EN)
@@ -186,11 +186,11 @@
 
 /* Octets are hex. Front ECU: 10.0.0.30, back ECU: 10.0.0.40 */
 #if (ENABLED == ZE_BUILD_FRONT_ECU_EN)
-    #define ZE_ETH_MAC_ADDR                IP_HEX(02, 5a, 45, 00, 00, 01)
-    #define ZE_ETH_HOST_IP_ADDR            IP_ADDR(0A, 00, 00, 1E)
+    #define ZE_ETH_MAC_ADDR                    IP_HEX(02, 5a, 45, 00, 00, 01)
+    #define ZE_ETH_HOST_IP_ADDR                IP_ADDR(0A, 00, 00, 1E)
 #else
-    #define ZE_ETH_MAC_ADDR                IP_HEX(fc, 01, 2c, cf, d5, 4c)
-    #define ZE_ETH_HOST_IP_ADDR            IP_ADDR(0A, 00, 00, 28)
+    #define ZE_ETH_MAC_ADDR                    IP_HEX(fc, 01, 2c, cf, d5, 4c)
+    #define ZE_ETH_HOST_IP_ADDR                IP_ADDR(0A, 00, 00, 28)
 #endif
 #define ZE_ETH_MAC_ARRAY                   MAC_ADDR_ARRAY(ZE_ETH_MAC_ADDR)
 #define ZE_ETH_GW_IP_ADDR                  IP_ADDR(0A, 00, 00, 01)
